@@ -17,7 +17,6 @@ import { Ico, UNCATEGORIZED } from '../lib/icons'
 import { hapticSuccess } from '../lib/native'
 import { spring } from '../lib/motion'
 
-const EXAMPLES = ['kopi 22rb pake gopay', 'gaji 8jt masuk bca', 'top up gopay 100rb dari bca', 'parkir 5rb kemarin', 'makan siang 35rb, es teh 5rb']
 const EMPTY_ASSETS: Asset[] = []
 
 type Status = 'pending' | 'saved' | 'edited'
@@ -171,21 +170,12 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
         </form>
 
         {entries.length === 0 && (
-          <section className="space-y-3">
-            <div className="flex items-start gap-2.5 px-1">
-              <Ico icon={MagicStar} size={20} color="var(--accent-ink)" className="mt-0.5 shrink-0" />
-              <p className="text-[13px] leading-relaxed text-ink-2">
-                Type it like a chat message. Arus fills in the amount, category, account and date, then asks you to confirm. Works offline,
-                in Indonesian or English: <span className="text-ink">rb, jt, goceng · kemarin, tgl 15 · pake / dari / ke &lt;account&gt; · nabung 500rb buat &lt;goal&gt;</span>.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((ex) => (
-                <button key={ex} type="button" onClick={() => send(ex)} className="glass min-h-9 rounded-full px-3.5 text-[13px] text-ink-2">
-                  {ex}
-                </button>
-              ))}
-            </div>
+          <section className="flex items-start gap-2.5 px-1">
+            <Ico icon={MagicStar} size={20} color="var(--accent-ink)" className="mt-0.5 shrink-0" />
+            <p className="text-[13px] leading-relaxed text-ink-2">
+              Type it like a chat message. Arus fills in the amount, category, account and date, then asks you to confirm. Works offline, in
+              Indonesian or English.
+            </p>
           </section>
         )}
 
