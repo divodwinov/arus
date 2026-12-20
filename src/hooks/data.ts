@@ -17,19 +17,24 @@ export function useCachedLiveQuery<T>(key: string, query: () => Promise<T> | T, 
   return v
 }
 
+/** Adjust a remembered value right away (e.g. cash after changing the starting balance). */
+export function patchCache<T>(key: string, fn: (v: T) => T) {
+  if (cache.has(key)) cache.set(key, fn(cache.get(key) as T))
+}
+
 export function useCategories(): Category[] {
   return useCachedLiveQuery('categories', () => db.categories.orderBy('order').toArray(), [], EMPTY)
 }
 
 /**
- * Cash on hand, computed automatically from every transaction ever recorded:
- * income − expenses − investment deposits + investment withdrawals.
+ * Cash on hand (liquid money: wallet + bank), computed automatically:
+ * starting cash + income − expenses − investment deposits + investment withdrawals.
  */
 export function useCashBalance(): number {
   return useCachedLiveQuery(
     'cash',
     async () => {
-      let cash = 0
+      let cash = Number((await db.settings.get('openingCash'))?.value ?? 0) || 0
       await db.transactions.each((t) => {
         if (t.type === 'income' || t.type === 'withdraw') cash += t.amount
         else cash -= t.amount

@@ -7,16 +7,18 @@ import { GlassCard } from '../ui/GlassCard'
 import { RollingNumber } from '../ui/RollingNumber'
 import { Delta } from './Delta'
 
-export function BalanceCard({ curr, prev }: { curr: Totals; prev: Totals }) {
+/** Hero: liquid cash on hand (all time) + this period's income, expenses and savings. */
+export function BalanceCard({ cash, curr, prev }: { cash: number; curr: Totals; prev: Totals }) {
   const rate = savingsRate(curr)
-  const neg = curr.net < 0
-  const abs = Math.abs(Math.round(curr.net)).toLocaleString('en-US')
+  const neg = cash < 0
+  const abs = Math.abs(Math.round(cash)).toLocaleString('en-US')
+  const netUp = curr.net >= 0
   const investShare = curr.income ? (curr.invested / curr.income) * 100 : null
 
   return (
     <GlassCard hero>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] font-medium text-ink-2">Net balance</p>
+        <p className="text-[14px] font-medium text-ink-2">Cash balance</p>
         {rate !== null && (
           <span
             className={`num rounded-full px-2.5 py-1 text-[12px] font-semibold ${
@@ -31,6 +33,13 @@ export function BalanceCard({ curr, prev }: { curr: Totals; prev: Totals }) {
       <p className="num mt-1.5 flex items-baseline gap-1.5 font-semibold tracking-[-0.02em] text-ink">
         <span className="text-[22px] text-ink-2">{neg ? '−Rp' : 'Rp'}</span>
         <RollingNumber className="text-[38px] leading-tight" text={abs} />
+      </p>
+      <p className="num mt-0.5 text-[13px] text-ink-2">
+        <span className={`font-semibold ${netUp ? 'text-income-ink' : 'text-expense-ink'}`}>
+          {netUp ? '+' : '−'}
+          {formatRp(Math.abs(curr.net))}
+        </span>{' '}
+        net this period
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">

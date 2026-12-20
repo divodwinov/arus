@@ -1,5 +1,5 @@
 import { animate, useMotionValue, useReducedMotion, useTransform, motion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 /**
  * Text whose digits roll upward like a slot / code counter.
@@ -12,7 +12,8 @@ export function RollingNumber({ text, className = '' }: { text: string; classNam
   const chars = [...text]
   let seen = 0
   return (
-    <span className={className}>
+    // own compositing layer: Safari repaints the whole number when a digit's strip is swapped for text
+    <span className={`inline-block ${className}`} style={{ transform: 'translateZ(0)' }}>
       <span className="sr-only">{text}</span>
       <span aria-hidden>
         {chars.map((c, i) => {
@@ -35,32 +36,44 @@ function Digit({ d, delay }: { d: number; delay: number }) {
   // position in the 30-row strip; the resting place is always the middle cycle (10–19)
   const pos = useMotionValue(reduce ? 10 + d : d)
   const y = useTransform(pos, (p) => `${-p * 100}%`)
+  // The strip exists only while rolling. At rest the digit is plain text, so it always sits on the
+  // baseline — Safari doesn't always repaint transformed children inside clipped (truncate) text.
+  const [rolling, setRolling] = useState(!reduce)
 
   useEffect(() => {
     if (reduce) {
       pos.set(10 + d)
+      setRolling(false)
       return
     }
     // still in the first cycle → this is the entrance spin (safe with StrictMode re-runs)
     if (pos.get() < 9.5) {
-      const a = animate(pos, 10 + d, { duration: 0.75, delay, ease: EASE })
+      setRolling(true)
+      const a = animate(pos, 10 + d, { duration: 0.75, delay, ease: EASE, onComplete: () => setRolling(false) })
       return () => a.stop()
     }
     const cur = ((Math.round(pos.get()) % 10) + 10) % 10
     if (cur === d) {
       pos.set(10 + d)
+      setRolling(false)
       return
     }
     // always roll upward: if the new digit is smaller, go through the next cycle then wrap
+    setRolling(true)
     const target = d > cur ? 10 + d : 20 + d
     const a = animate(pos, target, {
       duration: 0.5,
       delay: delay * 0.5,
       ease: EASE,
-      onComplete: () => pos.set(10 + d),
+      onComplete: () => {
+        pos.set(10 + d)
+        setRolling(false)
+      },
     })
     return () => a.stop()
   }, [d, delay, pos, reduce])
+
+  if (!rolling) return <span>{d}</span>
 
   return (
     <span className="relative inline-block">

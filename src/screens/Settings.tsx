@@ -17,6 +17,8 @@ import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backu
 import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
+import { formatRp } from '../lib/format'
+import { StartingCashSheet } from '../editors/StartingCashSheet'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 
@@ -33,6 +35,8 @@ export function Settings() {
   const [pinFlow, setPinFlow] = useState<PinFlow>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [theme, setTheme] = useThemePref()
+  const [startOpen, setStartOpen] = useState(false)
+  const openingCash = useSetting<number>('openingCash', 0)
 
   const autoSave = useSetting('autoSaveScan', false)
   const pinHash = useSetting<string | null>('pinHash', null)
@@ -142,6 +146,7 @@ export function Settings() {
         title="Data"
         footer={lastBackupAt ? `Last backup: ${new Date(lastBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : undefined}
       >
+        <RowButton icon={Wallet3} label="Starting cash" value={formatRp(openingCash)} onClick={() => setStartOpen(true)} />
         <RowButton icon={DocumentDownload} label="Back up (JSON, with photos)" onClick={backup} />
         <RowButton icon={DocumentUpload} label="Restore from backup" onClick={pickRestore} />
         <RowButton icon={ExportSquare} label="Export CSV" onClick={csv} />
@@ -196,6 +201,7 @@ export function Settings() {
         </div>
       </Sheet>
 
+      <StartingCashSheet open={startOpen} onClose={() => setStartOpen(false)} />
       <PinSheet flow={pinFlow} current={pinHash} onClose={() => setPinFlow(null)} onDone={(msg) => toast({ message: msg })} />
     </div>
   )
@@ -294,11 +300,12 @@ function ToggleRow({ icon, label, checked, onChange }: { icon: Icon; label: stri
   )
 }
 
-function RowButton({ icon, label, onClick, danger }: { icon: Icon; label: string; onClick: () => void; danger?: boolean }) {
+function RowButton({ icon, label, value, onClick, danger }: { icon: Icon; label: string; value?: string; onClick: () => void; danger?: boolean }) {
   return (
     <button type="button" onClick={onClick} className={`flex min-h-[52px] w-full items-center gap-3 text-left ${danger ? 'text-expense-ink' : 'text-ink'}`}>
       <Ico icon={icon} size={21} color={danger ? 'var(--expense-ink)' : 'var(--accent-ink)'} />
       <span className="flex-1 text-[15px] font-medium">{label}</span>
+      {value && <span className="num text-[15px] text-ink-2">{value}</span>}
       {!danger && <Ico icon={ArrowRight2} size={16} variant="Linear" className="text-ink-3" />}
     </button>
   )

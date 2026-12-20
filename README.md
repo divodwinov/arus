@@ -24,7 +24,7 @@ PWA untuk iPhone (Safari → *Add to Home Screen*) · offline · tanpa akun · t
   ▶️ <a href="docs/demo.mp4"><b>Tonton versi MP4 (60 detik, kualitas lebih tajam)</b></a>
 </p>
 
-Isi demo: angka saldo "rolling" saat pindah tab → scroll dashboard (grafik, kategori, statistik) → pilih periode →
+Isi demo (versi sebelum kartu utama diganti ke *Cash balance*): angka saldo "rolling" saat pindah tab → scroll dashboard (grafik, kategori, statistik) → pilih periode →
 tambah pengeluaran manual pakai keypad → **scan struk (OCR di HP)** sampai form terisi otomatis → cari transaksi →
 buka aset → kategori → ganti ke **Dark mode**.
 
@@ -44,7 +44,9 @@ buka aset → kategori → ganti ke **Dark mode**.
 ## ✨ Fitur
 
 ### 1. Summary (dashboard)
-- **Net balance** periode berjalan (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
+- **Cash balance**: uang cair yang kamu pegang (dompet + rekening) =
+  *saldo awal + semua pemasukan − pengeluaran − setor investasi + tarik investasi*. Berkurang setiap kali belanja.
+- Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi periode ini + persentase dari pemasukan.
 - **Quick actions**: *Receipt* (foto struk), *Screenshot* (bukti transfer/e-wallet), *Manual*.
@@ -92,7 +94,8 @@ buka aset → kategori → ganti ke **Dark mode**.
   (jenis bisa ditambah sendiri).
 - **Model terhubung**: setoran ke aset = transaksi *Invest → Deposit* (cash berkurang, nilai & modal aset bertambah);
   penarikan = *Withdraw*.
-- **Cash balance (AUTO)** dihitung otomatis: pemasukan − pengeluaran − setoran + penarikan.
+- **Cash balance (AUTO)** dihitung otomatis: saldo awal + pemasukan − pengeluaran − setoran + penarikan.
+  Tap baris ini untuk mengisi **Starting cash** (saldo awal sebelum mulai mencatat).
 - Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
 - Total aset, total modal, gain/loss keseluruhan.
 
@@ -106,7 +109,7 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
-- **Data**: **Backup JSON** (termasuk foto), **Restore**, **Export CSV** (siap dibuka di Excel/Sheets),
+- **Data**: **Starting cash** (saldo awal), **Backup JSON** (termasuk foto), **Restore**, **Export CSV** (siap dibuka di Excel/Sheets),
   hapus semua transaksi.
 - **Sample data**: muat / hapus data contoh (data milikmu tidak ikut terhapus).
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
@@ -224,7 +227,7 @@ npx wrangler@4 pages deploy dist --project-name arus-keuangan --branch main
 1. Buka <https://arus-keuangan.pages.dev> di **Safari**.
 2. **Share** → **Add to Home Screen** → **Add**.
 3. Buka dari ikon di Home Screen, lalu lakukan satu kali scan selagi online agar OCR siap dipakai offline.
-4. Settings → **Remove sample data** untuk mulai dengan data sendiri.
+4. Settings → **Remove sample data**, lalu Settings → **Starting cash** untuk mengisi saldo awal, dan mulai catat data sendiri.
 
 ---
 

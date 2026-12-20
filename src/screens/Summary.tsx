@@ -81,7 +81,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
       <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(DEFAULT_SPEC)} />
 
       <motion.div key={period.label} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-4">
-        <BalanceCard curr={data.t} prev={data.tPrev} />
+        <BalanceCard cash={cash} curr={data.t} prev={data.tPrev} />
         <QuickActions onAction={onQuick} />
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
