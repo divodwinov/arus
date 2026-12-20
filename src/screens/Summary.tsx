@@ -18,10 +18,12 @@ import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
-import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved, useSetting } from '../hooks/data'
 import { formatDayHeading } from '../lib/format'
 import { Ico } from '../lib/icons'
-import { DEFAULT_SPEC, previousRange, resolvePeriod, type PeriodSpec } from '../lib/period'
+import { defaultSpec, previousRange, resolvePeriod, setPaydayDay, type PeriodSpec } from '../lib/period'
+import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
+import { BillsCard, LogNudge } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
   savingsRate, totals,
@@ -31,14 +33,24 @@ const EMPTY: Transaction[] = []
 const EMPTY_ASSETS: Asset[] = []
 
 export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOpenAssets: () => void }) {
-  const [spec, setSpec] = useState<PeriodSpec>(DEFAULT_SPEC)
+  const payday = useSetting<number>('paydayDay', 1)
+  setPaydayDay(payday)
+  // null = the default period (since payday, or month to date)
+  const [chosen, setSpec] = useState<PeriodSpec | null>(null)
+  const spec = useMemo(() => chosen ?? defaultSpec(), [chosen, payday])
   const [picker, setPicker] = useState(false)
   const [report, setReport] = useState(false)
   const [donutType, setDonutType] = useState<'expense' | 'income'>('expense')
-  const { openTx, openAccount, scan } = useEditors()
+  const { openTx, openAccount, scan, openChat, openPayday } = useEditors()
+  const dailyReminder = useSetting<boolean>('dailyReminder', true)
+  const reminderTime = useSetting<string>('reminderTime', '21:00')
 
   const now = new Date()
   const period = useMemo(() => resolvePeriod(spec), [spec])
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const loggedToday = useCachedLiveQuery(`logged-today:${today0}`, () => db.transactions.where('date').aboveOrEqual(today0).count(), [today0], 1)
+  const [rh, rm] = reminderTime.split(':').map(Number)
+  const nudge = dailyReminder && loggedToday === 0 && now.getHours() * 60 + now.getMinutes() >= rh * 60 + rm
   const prev = useMemo(() => previousRange(period), [period])
 
   const txs = useCachedLiveQuery(
@@ -91,7 +103,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
         </div>
       </header>
 
-      <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(DEFAULT_SPEC)} />
+      <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(null)} />
 
       <motion.div key={period.label} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-4">
         <BalanceCard
@@ -103,8 +115,11 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           onOpenAccount={(a) => openAccount({ account: a })}
           onOpenAccounts={onOpenAssets}
         />
+        {nudge && <LogNudge onLog={openChat} />}
+        <SafeToSpendCard payday={payday} onSetPayday={openPayday} />
         <ChatBar />
         <QuickActions onAction={onQuick} />
+        <BillsCard />
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
         <GoalsCard onSeeAll={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />

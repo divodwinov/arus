@@ -1,5 +1,5 @@
 import { totalGrams } from '../lib/gold'
-import { db, type Account, type Asset, type Category, type Goal, type Transaction } from './db'
+import { db, type Account, type Asset, type Bill, type Category, type Goal, type Transaction } from './db'
 
 /** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
 function assetDelta(t: Pick<Transaction, 'type' | 'amount'>): number {
@@ -33,12 +33,14 @@ export type TxInput = Omit<Transaction, 'id'> & { id?: number }
 
 /** Create or update a transaction; keeps linked asset values in sync. */
 export function saveTransaction(input: TxInput): Promise<number> {
-  return db.transaction('rw', db.transactions, db.assets, async () => {
+  return db.transaction('rw', db.transactions, db.assets, db.bills, async () => {
     let oldAsset: number | null | undefined
     if (input.id != null) {
       const old = await db.transactions.get(input.id)
       if (old) await applyToAsset(old.assetId, -assetDelta(old))
       oldAsset = old?.assetId
+      // putting back a deleted bill payment (Undo) marks that month paid again
+      if (!old && input.billId != null) await db.bills.where('id').equals(input.billId).modify((b) => void (b.paidThrough += 1))
     }
     const row = { ...input }
     if (row.type !== 'invest' && row.type !== 'withdraw') {
@@ -59,11 +61,13 @@ export function saveTransaction(input: TxInput): Promise<number> {
 
 /** Delete a transaction and undo its effect on an asset. Returns the deleted row (for Undo). */
 export function deleteTransaction(id: number): Promise<Transaction | undefined> {
-  return db.transaction('rw', db.transactions, db.assets, async () => {
+  return db.transaction('rw', db.transactions, db.assets, db.bills, async () => {
     const old = await db.transactions.get(id)
     if (!old) return undefined
     await applyToAsset(old.assetId, -assetDelta(old))
     await db.transactions.delete(id)
+    // deleting a bill payment makes that month unpaid again
+    if (old.billId != null) await db.bills.where('id').equals(old.billId).modify((b) => void (b.paidThrough -= 1))
     await syncUnitAsset(old.assetId)
     return old
   })
@@ -164,4 +168,48 @@ export function deleteGoal(id: number) {
 
 export function deleteAllTransactions() {
   return db.transactions.clear()
+}
+
+export async function saveBill(input: Omit<Bill, 'id' | 'createdAt'> & { id?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.bills.update(input.id, input)
+    return input.id
+  }
+  return (await db.bills.add({ ...input, createdAt: Date.now() } as Bill)) as number
+}
+
+/** The bill goes; payments already recorded stay as ordinary expenses. */
+export function deleteBill(id: number) {
+  return db.bills.delete(id)
+}
+
+/**
+ * Record a bill as paid: an expense in its category from its account, and the bill moves on
+ * to next month. Pays the oldest unpaid month first. Returns what's needed to undo it.
+ */
+export async function payBill(bill: Bill, accountId = bill.accountId, now = Date.now()) {
+  return db.transaction('rw', db.bills, db.transactions, db.assets, async () => {
+    const txId = await saveTransaction({
+      amount: bill.amount,
+      type: 'expense',
+      date: now,
+      merchant: bill.name,
+      note: '',
+      categoryId: bill.categoryId,
+      accountId,
+      billId: bill.id,
+      source: 'manual',
+      createdAt: now,
+    })
+    await db.bills.update(bill.id, { paidThrough: bill.paidThrough + 1 })
+    return { txId, paidThrough: bill.paidThrough }
+  })
+}
+
+export function undoPayBill(billId: number, undo: { txId: number; paidThrough: number }) {
+  return db.transaction('rw', db.bills, db.transactions, db.assets, async () => {
+    // deleteTransaction already moves the bill back a month; set it exactly in case it was edited since
+    await deleteTransaction(undo.txId)
+    await db.bills.update(billId, { paidThrough: undo.paidThrough })
+  })
 }

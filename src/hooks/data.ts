@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo } from 'react'
-import { db, type Account, type Category, type Goal, type Transaction } from '../db/db'
+import { db, type Account, type Bill, type Category, type Goal, type Transaction } from '../db/db'
 import { computeBalances, type Balances } from '../lib/accounts'
 import { goalSaved } from '../lib/goals'
 
@@ -24,7 +24,8 @@ export function useCategories(): Category[] {
 }
 
 const EMPTY_ACCOUNTS: Account[] = []
-const EMPTY_BALANCES: Balances = { byAccount: new Map(), unlinked: 0, unlinkedCount: 0, total: 0 }
+/** The value before balances have loaded (compare by identity). */
+export const EMPTY_BALANCES: Balances = { byAccount: new Map(), unlinked: 0, unlinkedCount: 0, total: 0 }
 
 /** Bank, e-wallet and cash accounts, in the user's order. */
 export function useAccounts(): Account[] {
@@ -84,4 +85,11 @@ export function useCategoryMap(): Map<number, Category> {
 /** Live value of a key in the settings table. */
 export function useSetting<T>(key: string, fallback: T): T {
   return useLiveQuery(async () => ((await db.settings.get(key))?.value as T | undefined) ?? fallback, [key], fallback)
+}
+
+const EMPTY_BILLS: Bill[] = []
+
+/** Monthly bills (any order; sort with lib/bills sortBills). */
+export function useBills(): Bill[] {
+  return useCachedLiveQuery('bills', () => db.bills.toArray(), [], EMPTY_BILLS)
 }

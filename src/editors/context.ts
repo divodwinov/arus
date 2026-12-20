@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { AccountOpenOpts } from './AccountForm'
 import type { AssetOpenOpts } from './AssetForm'
+import type { BillFormOpts } from './BillForm'
 import type { CategoryOpenOpts } from './CategoryForm'
 import type { GoalFormOpts } from './GoalForm'
 import type { GoalMoneyOpts } from './GoalMoneySheet'
@@ -23,8 +24,14 @@ export interface EditorApi {
   openChat: () => void
   /** pick an image (camera for receipts, library for screenshots) and read it */
   scan: (kind: ScanKind) => void
+  /** the list of monthly bills */
+  openBills: () => void
+  /** new / edit bill */
+  openBillForm: (opts?: BillFormOpts) => void
+  /** choose the payday */
+  openPayday: () => void
 }
 
 /** Kept in its own module so hot-reloading the editor sheets doesn't recreate the context. */
-export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, openGoal: () => {}, openGoalForm: () => {}, openGoalMoney: () => {}, openChat: () => {}, scan: () => {} })
+export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, openGoal: () => {}, openGoalForm: () => {}, openGoalMoney: () => {}, openChat: () => {}, scan: () => {}, openBills: () => {}, openBillForm: () => {}, openPayday: () => {} })
 export const useEditors = () => useContext(EditorCtx)

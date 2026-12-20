@@ -17,8 +17,10 @@ import { GoalMoneySheet, type GoalMoneyOpts } from './GoalMoneySheet'
 import { GoalSheet } from './GoalSheet'
 import { EditorCtx, type EditorApi, type ScanKind } from './context'
 import { ScanSheet, type ScanState } from './ScanSheet'
-import { GoalMapCtx, useGoals } from '../hooks/data'
+import { GoalMapCtx, useGoals, useSetting } from '../hooks/data'
 import { hapticSuccess } from '../lib/native'
+import { BillForm, type BillFormOpts } from './BillForm'
+import { BillsSheet, PaydaySheet } from './BillsSheet'
 import { TxForm, type TxOpenOpts } from './TxForm'
 
 interface Slot<T> {
@@ -50,6 +52,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [chatOpen, setChatOpen] = useState(false)
   const [goalView, setGoalView] = useState<{ open: boolean; id: number | null }>({ open: false, id: null })
   const [goalForm, openGoalFormSlot, closeGoalForm] = useSlot<GoalFormOpts>({})
+  const [billForm, openBillFormSlot, closeBillForm] = useSlot<BillFormOpts>({})
+  const [billsOpen, setBillsOpen] = useState(false)
+  const [paydayOpen, setPaydayOpen] = useState(false)
+  const payday = useSetting<number>('paydayDay', 1)
   const goals = useGoals()
   const goalMap = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals])
   const [goalMoney, openGoalMoneySlot, closeGoalMoney] = useSlot<GoalMoneyOpts>({})
@@ -173,8 +179,11 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       openAccount: (o = {}) => openAccSlot(o),
       openChat: () => setChatOpen(true),
       scan: startScan,
+      openBills: () => setBillsOpen(true),
+      openBillForm: (o = {}) => openBillFormSlot(o),
+      openPayday: () => setPaydayOpen(true),
     }),
-    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, startScan],
+    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, openBillFormSlot, startScan],
   )
 
   return (
@@ -223,6 +232,9 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         onClose={closeGoalMoney}
         onNewAccount={(onCreated) => openAccSlot({ onCreated })}
       />
+      <BillsSheet open={billsOpen} onClose={() => setBillsOpen(false)} onEdit={(bill) => openBillFormSlot({ bill })} onNew={() => openBillFormSlot({})} />
+      <BillForm key={`bf${billForm.key}`} open={billForm.open} opts={billForm.opts} onClose={closeBillForm} onNewAccount={(onCreated) => openAccSlot({ onCreated })} />
+      <PaydaySheet open={paydayOpen} value={payday} onClose={() => setPaydayOpen(false)} />
       <AccountForm
         key={`acc${acc.key}`}
         open={acc.open}

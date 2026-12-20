@@ -5,7 +5,7 @@ import { monthShort } from '../../lib/format'
 import { Ico } from '../../lib/icons'
 import { spring } from '../../lib/motion'
 import {
-  addDays, formatMonthRange, formatRange, isDefaultSpec, resolvePeriod, startOfDay, ymIndex, ymOf,
+  addDays, formatMonthRange, formatRange, getPaydayDay, isDefaultSpec, resolvePeriod, startOfDay, ymIndex, ymOf,
   type Period, type PeriodSpec, type YM,
 } from '../../lib/period'
 import { IconButton } from '../ui/IconButton'
@@ -146,7 +146,7 @@ export function PeriodPicker({ open, current, onClose, onApply }: Props) {
 
         {tab === 'quick' && (
           <ul className="glass mt-4 divide-y divide-hairline rounded-[14px] px-4">
-            {PRESETS.map(({ spec, name }) => {
+            {(getPaydayDay() > 1 ? [{ spec: { kind: 'payday' } as PeriodSpec, name: 'Since payday' }, ...PRESETS] : PRESETS).map(({ spec, name }) => {
               const p = resolvePeriod(spec, now)
               const active = spec.kind === current.kind
               return (

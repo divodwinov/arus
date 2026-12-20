@@ -49,6 +49,13 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **Strip rekening**: saldo tiap rekening (BCA, Jago, GoPay, Cash…) bisa digeser; tap untuk membuka rekeningnya.
   Ada penanda **Not in an account** bila masih ada transaksi tanpa rekening.
 - Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
+- **Safe to spend today**: berapa yang aman dibelanjakan hari ini sampai gajian berikutnya.
+  - **Rumusnya:** saldo semua rekening dikurangi tagihan yang jatuh tempo sebelum gajian dan sisa setoran target tabungan bulan ini, lalu dibagi sisa hari (dibulatkan ke bawah per Rp 1.000).
+  - **Angkanya tidak menyusut saat kamu belanja:** ada bar "Spent today", dan peringatan *Over* kalau sudah lewat jatah.
+  - **Pembayaran tagihan tidak memakai jatah harian,** karena uangnya sudah disisihkan.
+  - **Tap kartunya** untuk melihat rinciannya.
+- **Upcoming bills**: tagihan yang jatuh tempo dalam 7 hari (atau tagihan berikutnya). Tombol **Paid** mencatat pengeluarannya dari rekening tagihan itu, lalu memindahkan tagihan ke bulan depan. Ada **Undo**.
+- **Pengingat "Anything to log today?"** muncul setelah jam pengingat kalau hari ini belum ada catatan.
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi & target tabungan periode ini + persentase dari pemasukan.
 - **Savings goals**: 3 goal teratas dengan progres dan setoran per bulan (lihat bagian 6).
@@ -68,7 +75,7 @@ buka aset → kategori → ganti ke **Dark mode**.
   cash balance, income, expenses, net & savings rate vs periode sebelumnya, grafik per hari/bulan, pengeluaran & pemasukan
   per kategori, total wealth, saldo tiap rekening, target tabungan, investasi (emas lengkap dengan gram & harga/gram),
   dan semua transaksi periode itu. Tombol **Share / save PDF** membuka share sheet iOS (Save to Files, WhatsApp, dll.).
-- **Pemilih periode**: default *bulan ini s.d. hari ini*; tab **Quick** (Today, Last 7/30 days, Last month,
+- **Pemilih periode**: defaultnya *bulan ini s.d. hari ini*. Kalau tanggal gajian sudah diatur, defaultnya jadi **Since payday** (dari gajian terakhir s.d. hari ini, dibandingkan dengan jumlah hari yang sama sejak gajian sebelumnya). Tab **Quick** (Today, Last 7/30 days, Last month,
   Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
 
 ### 2. Activity
@@ -169,9 +176,16 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 
 ### 9. Settings
 - **Appearance**: Light / Dark (default Light, tanpa kedipan putih saat buka).
+- **Budget & reminders**:
+  - **Payday:** tanggal 1–31, untuk tanggal yang tidak ada di bulan pendek dipakai hari terakhir bulan itu.
+  - **Monthly bills:** nama, jumlah, tanggal jatuh tempo, kategori, dan rekening pembayar. Bisa dijeda atau dihapus. Pembayaran yang sudah tercatat tetap tersimpan.
+  - **Daily reminder to log:** jam bisa diatur.
+  - **Bill reminders:** pengingat tagihan.
+  - **Di aplikasi iOS:** semuanya jadi notifikasi yang dijadwalkan di HP, tanpa server: 14 hari ke depan, hari yang sudah ada catatannya dilewati, dan tagihan diingatkan H-1 dan di hari jatuh tempo jam 09.00.
+  - **Di PWA:** pengingat tampil saat aplikasi dibuka.
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
-- **Data**: **Backup JSON** (termasuk foto, rekening & target tabungan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
+- **Data**: **Backup JSON** (termasuk foto, rekening, target tabungan & tagihan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
   **Export CSV** (dengan kolom *Account* & *To account*, siap dibuka di Excel/Sheets),
   hapus semua transaksi.
 - **Sample data**: muat / hapus data contoh (data milikmu tidak ikut terhapus).

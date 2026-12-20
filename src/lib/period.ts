@@ -1,3 +1,4 @@
+import { lastPayday, paydayIn } from './budget'
 import { monthName, monthShort } from './format'
 
 export interface YM {
@@ -8,6 +9,7 @@ export interface YM {
 /** Pilihan periode yang disimpan di state. */
 export type PeriodSpec =
   | { kind: 'mtd' } // bulan ini s.d. hari ini (bawaan)
+  | { kind: 'payday' } // since the last payday (the default once a payday is set)
   | { kind: 'today' }
   | { kind: 'last7' }
   | { kind: 'last30' }
@@ -27,7 +29,16 @@ export interface Period {
   sublabel?: string
 }
 
-export const DEFAULT_SPEC: PeriodSpec = { kind: 'mtd' }
+let PAYDAY = 1
+
+/** Payday from Settings (1 = calendar months). Set by the Summary screen from the stored setting. */
+export function setPaydayDay(day: number) {
+  PAYDAY = Math.min(Math.max(Math.round(day) || 1, 1), 31)
+}
+export const getPaydayDay = () => PAYDAY
+
+/** "Since payday" once a payday is set, otherwise "Month to date". */
+export const defaultSpec = (): PeriodSpec => (PAYDAY > 1 ? { kind: 'payday' } : { kind: 'mtd' })
 
 const DAY = 86_400_000
 
@@ -74,6 +85,8 @@ export function resolvePeriod(spec: PeriodSpec, now = new Date()): Period {
   switch (spec.kind) {
     case 'mtd':
       return rangePeriod(spec, new Date(today.getFullYear(), today.getMonth(), 1), today, 'Month to date')
+    case 'payday':
+      return rangePeriod(spec, lastPayday(today, PAYDAY), today, 'Since payday')
     case 'today':
       return rangePeriod(spec, today, today, 'Today')
     case 'last7':
@@ -102,6 +115,12 @@ export function resolvePeriod(spec: PeriodSpec, now = new Date()): Period {
 export function previousRange(p: Period): { start: Date; end: Date } {
   const s = p.start
   const e = p.end
+  // since payday → the same number of days from the payday before
+  if (p.spec.kind === 'payday') {
+    const ps = paydayIn(s.getFullYear(), s.getMonth() - 1, PAYDAY)
+    const days = Math.round((e.getTime() - s.getTime()) / DAY)
+    return { start: ps, end: addDays(ps, Math.min(days, Math.round((s.getTime() - ps.getTime()) / DAY))) }
+  }
   const wholeMonths = s.getDate() === 1 && e.getDate() === 1
   if (wholeMonths) {
     const n = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth())
@@ -128,4 +147,4 @@ export function elapsedDays(p: { start: Date; end: Date }, now = new Date()): nu
   return Math.max(1, Math.round((endRef.getTime() - p.start.getTime()) / DAY))
 }
 
-export const isDefaultSpec = (s: PeriodSpec) => s.kind === 'mtd'
+export const isDefaultSpec = (s: PeriodSpec) => s.kind === 'mtd' || s.kind === 'payday'

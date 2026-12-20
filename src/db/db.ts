@@ -40,6 +40,8 @@ export interface Transaction {
   goalId?: number | null
   /** grams bought (invest) or sold (withdraw), for assets tracked by weight */
   units?: number
+  /** the monthly bill this expense paid */
+  billId?: number | null
   /**
    * Rekening/e-wallet: sumber dana (expense, invest, transfer) atau tujuan (income, withdraw).
    * Kosong = "belum masuk rekening".
@@ -109,6 +111,25 @@ export interface Goal {
   sample?: 0 | 1
 }
 
+/** A monthly bill: rent, electricity, a subscription, an instalment. */
+export interface Bill {
+  id: number
+  name: string
+  amount: number
+  /** day of the month it's due (31 = last day of shorter months) */
+  dueDay: number
+  /** expense category for the payment */
+  categoryId: number | null
+  /** account it's usually paid from */
+  accountId: number | null
+  /** last month paid for, as year*12+month (see lib/bills) */
+  paidThrough: number
+  /** off = kept, but no reminders and not counted as due */
+  active: boolean
+  createdAt: number
+  sample?: 0 | 1
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -121,6 +142,7 @@ export class ArusDB extends Dexie {
   settings!: EntityTable<Setting, 'key'>
   accounts!: EntityTable<Account, 'id'>
   goals!: EntityTable<Goal, 'id'>
+  bills!: EntityTable<Bill, 'id'>
 
   constructor() {
     super('arus')
@@ -196,6 +218,12 @@ export class ArusDB extends Dexie {
         const n = await buys.count()
         await buys.modify({ units: 1 })
         await tx.table('assets').update(gold.id, { unit: 'gram', units: Math.max(10 - n, 0), unitPrice: price, value: 10 * price })
+      })
+    // v7: monthly bills
+    this.version(7)
+      .stores({ bills: '++id, sample' })
+      .upgrade(async (tx) => {
+        if (await tx.table('transactions').where('sample').equals(1).count()) await tx.table('settings').put({ key: 'addSampleBills', value: true })
       })
   }
 }

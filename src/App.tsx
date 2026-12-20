@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { LockScreen } from './components/LockScreen'
+import { ReminderSync } from './components/ReminderSync'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { isNative } from './lib/native'
 import { TabBar, type TabKey } from './components/ui/TabBar'
@@ -22,6 +23,7 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
   return (
     <ToastProvider>
       <EditorProvider>
+        {isNative && <ReminderSync />}
         <div className="wash" aria-hidden />
         <main className="pt-safe px-safe pb-tabbar mx-auto max-w-[560px]">
           <AnimatePresence mode="wait" initial={false}>

@@ -1,4 +1,5 @@
-import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Goal, type Transaction, type TxType } from './db'
+import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Bill, type Goal, type Transaction, type TxType } from './db'
+import { initialPaidThrough } from '../lib/bills'
 import { endOfMonth } from '../lib/goals'
 import { lotGrams } from '../lib/gold'
 import { syncUnitAsset } from './ops'
@@ -235,6 +236,35 @@ async function insertSampleGoals(accountIdByName: Map<string, number>, now = new
   }
 }
 
+// [name, amount, due day, expense category, paid from]
+const BILLS: [string, number, number, string, string][] = [
+  ['Rent', 1_500_000, 1, 'Home & Living', 'BCA'],
+  ['BPJS Health', 150_000, 10, 'Health', 'BCA'],
+  ['PLN Electricity', 350_000, 20, 'Bills & Utilities', 'BCA'],
+  ['Netflix', 65_000, 23, 'Entertainment', 'Jago'],
+  ['IndiHome Internet', 385_000, 25, 'Bills & Utilities', 'BCA'],
+]
+
+/** Sample monthly bills; the ones whose day has passed this month count as paid. */
+async function insertSampleBills(accountIdByName: Map<string, number>, now = new Date()) {
+  const cats = await categoryMap()
+  const existing = await db.bills.toArray()
+  const bills: Omit<Bill, 'id'>[] = BILLS.filter(([name]) => !existing.some((b) => b.name.toLowerCase() === name.toLowerCase())).map(
+    ([name, amount, dueDay, cat, from]) => ({
+      name,
+      amount,
+      dueDay,
+      categoryId: cats.get(`expense:${cat}`) ?? null,
+      accountId: accountIdByName.get(from) ?? null,
+      paidThrough: initialPaidThrough(dueDay, now),
+      active: true,
+      createdAt: now.getTime(),
+      sample: 1,
+    }),
+  )
+  await db.bills.bulkAdd(bills as Bill[])
+}
+
 async function accountIdsByName() {
   return new Map((await db.accounts.toArray()).map((a) => [a.name, a.id]))
 }
@@ -262,11 +292,12 @@ async function insertSamples() {
     await syncUnitAsset(gold.id)
   }
   await insertSampleGoals(accountIds)
+  await insertSampleBills(accountIds)
 }
 
 /** Dipanggil sekali saat aplikasi dibuka. */
 export async function initDatabase() {
-  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings, db.accounts, db.goals], async () => {
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings, db.accounts, db.goals, db.bills], async () => {
     if ((await db.categories.count()) === 0) {
       await db.categories.bulkAdd(defaultCategories())
     } else if ((await db.categories.where('type').equals('asset').count()) === 0) {
@@ -284,20 +315,32 @@ export async function initDatabase() {
       // v5 added savings goals to the sample data
       await insertSampleGoals(await accountIdsByName())
     }
+    if (initialized && (await getSetting('addSampleBills', false))) {
+      // v7 added monthly bills to the sample data
+      await insertSampleBills(await accountIdsByName())
+    }
     await db.settings.delete('rebuildSamples')
     await db.settings.delete('addSampleGoals')
+    await db.settings.delete('addSampleBills')
   })
 }
 
 export async function loadSampleData() {
   await clearSampleData()
-  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.accounts, db.goals], insertSamples)
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.accounts, db.goals, db.bills], insertSamples)
 }
 
 export async function clearSampleData(): Promise<number> {
-  return db.transaction('rw', [db.transactions, db.assets, db.accounts, db.goals], async () => {
+  return db.transaction('rw', [db.transactions, db.assets, db.accounts, db.goals, db.bills], async () => {
     const n = await db.transactions.where('sample').equals(1).delete()
     await db.assets.where('sample').equals(1).delete()
+    // sample bills you've paid yourself stay (as yours); the rest go
+    const ownBills = new Set<number>()
+    await db.transactions.filter((t) => t.billId != null).each((t) => ownBills.add(t.billId!))
+    for (const b of await db.bills.where('sample').equals(1).toArray()) {
+      if (ownBills.has(b.id)) await db.bills.update(b.id, { sample: 0 })
+      else await db.bills.delete(b.id)
+    }
     // sample goals you've deposited into yourself stay (as yours); the rest go
     const ownGoals = new Set<number>()
     await db.transactions.where('goalId').aboveOrEqual(0).each((t) => ownGoals.add(t.goalId!))

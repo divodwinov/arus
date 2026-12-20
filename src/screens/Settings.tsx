@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowRight2, Data, DocumentDownload, DocumentUpload, ExportSquare, InfoCircle, Key, Lock1, Refresh2, ScanBarcode,
-  AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2,
+  AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2, Calendar, ReceiptText, Notification, Clock, MoneyRecive,
 } from 'iconsax-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db, setSetting } from '../db/db'
@@ -12,7 +12,10 @@ import { GlassCard } from '../components/ui/GlassCard'
 import { PillButton, Toggle } from '../components/ui/Form'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
-import { useSetting } from '../hooks/data'
+import { useBills, useSetting } from '../hooks/data'
+import { useEditors } from '../editors/context'
+import { paydayLabel } from '../editors/BillsSheet'
+import { notificationPermission, requestNotificationPermission } from '../lib/reminders'
 import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backup'
 import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
@@ -37,6 +40,25 @@ export function Settings() {
   const [theme, setTheme] = useThemePref()
 
   const autoSave = useSetting('autoSaveScan', false)
+  const { openBills, openPayday } = useEditors()
+  const payday = useSetting<number>('paydayDay', 1)
+  const bills = useBills()
+  const dailyReminder = useSetting<boolean>('dailyReminder', true)
+  const reminderTime = useSetting<string>('reminderTime', '21:00')
+  const billReminders = useSetting<boolean>('billReminders', true)
+  const [permission, setPermission] = useState<Awaited<ReturnType<typeof notificationPermission>>>('unavailable')
+  useEffect(() => {
+    void notificationPermission().then(setPermission).catch(() => setPermission('unavailable'))
+  }, [])
+  // in the iPhone app, turning a reminder on asks for notification permission the first time
+  const setReminder = async (key: 'dailyReminder' | 'billReminders', on: boolean) => {
+    await setSetting(key, on)
+    if (on && permission === 'prompt') {
+      const ok = await requestNotificationPermission()
+      setPermission(ok ? 'granted' : 'denied')
+      await setSetting('notifyPermissionAt', Date.now())
+    }
+  }
   const pinHash = useSetting<string | null>('pinHash', null)
   const lastBackupAt = useSetting<number | null>('lastBackupAt', null)
   const counts = useLiveQuery(
@@ -125,6 +147,45 @@ export function Settings() {
           ]}
         />
       </section>
+
+      <Group
+        title="Budget & reminders"
+        footer={
+          isNative
+            ? permission === 'denied'
+              ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
+              : 'Reminders arrive as notifications, even when Arus is closed. The daily one skips days you have already logged.'
+            : 'Here Arus shows reminders when you open it. Notifications that arrive while Arus is closed come with the iPhone app.'
+        }
+      >
+        <RowButton icon={MoneyRecive} label="Payday" value={paydayLabel(payday)} onClick={openPayday} />
+        <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
+        <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
+        {dailyReminder && (
+          <label className="flex min-h-[52px] items-center gap-3">
+            <Ico icon={Clock} size={21} color="var(--accent-ink)" />
+            <span className="flex-1 text-[15px] text-ink">Remind me at</span>
+            <input
+              type="time"
+              value={reminderTime}
+              onChange={(e) => e.target.value && void setSetting('reminderTime', e.target.value)}
+              className="num bg-transparent text-right text-[15px] text-ink-2 outline-none"
+            />
+          </label>
+        )}
+        <ToggleRow icon={Calendar} label="Bill reminders" checked={billReminders} onChange={(v) => void setReminder('billReminders', v)} />
+        {isNative && permission === 'prompt' && (dailyReminder || billReminders) && (
+          <RowButton
+            icon={Notification}
+            label="Allow notifications"
+            onClick={async () => {
+              const ok = await requestNotificationPermission()
+              setPermission(ok ? 'granted' : 'denied')
+              await setSetting('notifyPermissionAt', Date.now())
+            }}
+          />
+        )}
+      </Group>
 
       <Group title="Scanning" footer="When on, a scanned receipt with a readable total is saved straight away. You can still tap Edit on the confirmation.">
         <ToggleRow icon={ScanBarcode} label="Auto-save after scan" checked={autoSave} onChange={(v) => setSetting('autoSaveScan', v)} />
