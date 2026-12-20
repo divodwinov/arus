@@ -1,3 +1,5 @@
+import { isNative, shareFileNative } from './native'
+
 /** Downscale an image to max `maxSide` px and re-encode as JPEG. */
 export async function compressImage(file: Blob, maxSide = 1400, quality = 0.82): Promise<Blob> {
   const bmp = await loadBitmap(file)
@@ -45,6 +47,10 @@ export async function dataUrlToBlob(url: string): Promise<Blob> {
 
 /** Save a file: share sheet on phones (iOS saves to Files from there), download link elsewhere. */
 export async function saveFile(blob: Blob, filename: string) {
+  if (isNative) {
+    await shareFileNative(filename, (await blobToDataUrl(blob)).split(',')[1])
+    return
+  }
   const file = new File([blob], filename, { type: blob.type })
   const touch = window.matchMedia('(pointer: coarse)').matches
   if (touch && navigator.canShare?.({ files: [file] })) {

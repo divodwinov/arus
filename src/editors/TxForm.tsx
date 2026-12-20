@@ -14,6 +14,7 @@ import { AccountPicker } from '../components/AccountPicker'
 import { compressImage, pickFile } from '../lib/files'
 import { formatRp } from '../lib/format'
 import { isByGram, parseGrams } from '../lib/gold'
+import { hapticSuccess } from '../lib/native'
 import { categoryIcon, Ico } from '../lib/icons'
 
 export interface TxOpenOpts {
@@ -121,6 +122,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
     if (fromAcc && mode !== 'transfer') void setSetting('lastAccountId', fromAcc.id)
     onClose()
     toast({ message: `${editing ? 'Updated' : 'Saved'}${name ? ` · ${name}` : ''} · ${formatRp(amount)}` })
+    hapticSuccess()
   }
 
   const remove = async () => {

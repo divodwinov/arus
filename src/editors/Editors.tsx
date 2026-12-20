@@ -18,6 +18,7 @@ import { GoalSheet } from './GoalSheet'
 import { EditorCtx, type EditorApi, type ScanKind } from './context'
 import { ScanSheet, type ScanState } from './ScanSheet'
 import { GoalMapCtx, useGoals } from '../hooks/data'
+import { hapticSuccess } from '../lib/native'
 import { TxForm, type TxOpenOpts } from './TxForm'
 
 interface Slot<T> {
@@ -122,6 +123,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       if (parsed.amount && (await getSetting('autoSaveScan', false))) {
         const fallback = account?.id ?? (await getSetting<number | null>('lastAccountId', null))
         const newId = await saveTransaction({ ...draft, accountId: fallback ?? null })
+        hapticSuccess()
         toast(
           {
             message: `Saved · ${parsed.merchant || 'Receipt'} · ${formatRp(parsed.amount)}`,

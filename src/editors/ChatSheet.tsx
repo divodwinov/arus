@@ -14,6 +14,7 @@ import type { Goal } from '../db/db'
 import { parseChat, splitChat, type ChatDraft } from '../lib/chat/parse'
 import { formatRp, formatTime } from '../lib/format'
 import { Ico, UNCATEGORIZED } from '../lib/icons'
+import { hapticSuccess } from '../lib/native'
 import { spring } from '../lib/motion'
 
 const EXAMPLES = ['kopi 22rb pake gopay', 'gaji 8jt masuk bca', 'top up gopay 100rb dari bca', 'parkir 5rb kemarin', 'makan siang 35rb, es teh 5rb']
@@ -108,6 +109,7 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
     if (tx.accountId != null && tx.type !== 'transfer') void setSetting('lastAccountId', tx.accountId)
     setItem(entryKey, item.key, { status: 'saved', savedId: id })
     if (!quiet) toast({ message: `Saved · ${tx.merchant || 'Transaction'} · ${formatRp(tx.amount)}` })
+    hapticSuccess()
   }
 
   const undo = async (entryKey: number, item: Item) => {
@@ -224,6 +226,7 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
                     onClick={async () => {
                       for (const i of pending) await save(e.key, i, true)
                       toast({ message: `Saved ${pending.length} transactions` })
+                      hapticSuccess()
                     }}
                     className="flex min-h-11 w-full items-center justify-center rounded-full bg-accent-ink text-[14px] font-semibold text-on-accent"
                   >

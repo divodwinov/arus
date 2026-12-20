@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { LockScreen } from './components/LockScreen'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { isNative } from './lib/native'
 import { TabBar, type TabKey } from './components/ui/TabBar'
 import { ToastProvider } from './components/ui/Toast'
 import { EditorProvider } from './editors/Editors'
@@ -42,7 +43,8 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
         <TabBar value={tab} onChange={setTab} />
       </EditorProvider>
       <LockScreen initiallyLocked={initiallyLocked} />
-      {!import.meta.env.DEV && <UpdatePrompt />}
+      {/* the App Store build updates through the App Store, not the service worker */}
+      {!import.meta.env.DEV && !isNative && <UpdatePrompt />}
     </ToastProvider>
   )
 }

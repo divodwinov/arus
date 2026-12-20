@@ -17,6 +17,7 @@ import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backu
 import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
+import { isNative } from '../lib/native'
 
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -80,7 +81,7 @@ export function Settings() {
     <div className="space-y-6">
       <h1 className="pt-6 text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Settings</h1>
 
-      {isIOS() && !isStandalone() && (
+      {isIOS() && !isStandalone() && !isNative && (
         <GlassCard className="flex items-start gap-3">
           <span className="hero grid h-10 w-10 shrink-0 place-items-center rounded-full">
             <Ico icon={AddSquare} size={21} color="var(--accent-ink)" />
@@ -160,7 +161,7 @@ export function Settings() {
       <Group title="About" footer="Everything stays on this device. There is no account and no server.">
         <Row icon={InfoCircle} label="App version" value={__APP_VERSION__} />
         <Row icon={Mobile} label="Installed" value={isStandalone() ? 'Yes' : 'No'} />
-        <Row icon={ShieldTick} label="Storage" value={persisted ? 'Persistent' : persisted === false ? 'Not guaranteed' : '—'} />
+        <Row icon={ShieldTick} label="Storage" value={isNative || persisted ? 'Persistent' : persisted === false ? 'Not guaranteed' : '—'} />
       </Group>
 
       {/* confirmations */}

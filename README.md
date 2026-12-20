@@ -299,6 +299,32 @@ npx wrangler@4 pages deploy dist --project-name arus-keuangan --branch main
 4. Settings → **Remove sample data**, lalu tab **Assets → Bank & e-wallet → Add** untuk menambah rekening & saldo awalnya,
    dan mulai catat data sendiri.
 
+### Aplikasi iOS (App Store)
+
+Versi App Store memakai build web yang sama, dibungkus [Capacitor](https://capacitorjs.com) (folder `ios/`).
+Semua build iOS berjalan di **GitHub Actions** (runner macOS), jadi tidak perlu Mac. Lihat [`.github/workflows/ios.yml`](.github/workflows/ios.yml).
+
+- **Setiap push ke `main`:** tes, build web, lalu compile aplikasi iOS untuk simulator. Ini untuk memastikan build native tidak rusak.
+- **Tag versi** (`git tag v1.2.0 && git push origin v1.2.0`) atau **Run workflow → Upload to TestFlight:** sign, archive, lalu upload ke App Store Connect.
+
+  Butuh 4 *repository secret*:
+  - `APPLE_TEAM_ID`
+  - `ASC_KEY_ID`
+  - `ASC_ISSUER_ID`
+  - `ASC_KEY_P8`: API key App Store Connect, role **Admin**
+
+  Sertifikat dan profile dibuat otomatis oleh cloud signing Xcode.
+
+Perbedaan versi native dengan PWA:
+- **Ekspor file:** backup dan laporan PDF dibagikan lewat *share sheet* iOS (`@capacitor/share`).
+- **Tema:** status bar mengikuti tema terang/gelap.
+- **Haptic:** ada getaran halus saat transaksi tersimpan.
+- **Update:** service worker tidak dipakai, karena update datang lewat App Store.
+
+Data PWA **tidak** pindah otomatis ke aplikasi App Store. Pindahkan lewat Settings → **Back up** di PWA, lalu **Restore** di aplikasi.
+
+Setelah mengubah kode web, jalankan `npm run build && npx cap sync ios`.
+
 ---
 
 ## ⚠️ Batasan

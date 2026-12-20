@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { syncStatusBar } from './native'
 
 /**
  * Appearance: Light (default) or Dark.
@@ -24,6 +25,7 @@ export function applyTheme() {
   const t = resolvedTheme()
   document.documentElement.classList.toggle('dark', t === 'dark')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BG[t])
+  syncStatusBar(t)
   window.dispatchEvent(new Event('arus-theme'))
 }
 

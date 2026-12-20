@@ -5,6 +5,7 @@ import App from './App'
 import { getSetting } from './db/db'
 import { initDatabase } from './db/seed'
 import { PhoneFrame } from './PhoneFrame'
+import { isNative } from './lib/native'
 import { watchTheme } from './lib/theme'
 
 /** Tunggu Figtree termuat (maks 1,5 dtk) supaya tidak ada kilasan font sistem. */
@@ -28,7 +29,8 @@ const showFrame =
   !inFrame &&
   window.top === window.self &&
   window.matchMedia('(pointer: fine)').matches &&
-  !window.matchMedia('(display-mode: standalone)').matches
+  !window.matchMedia('(display-mode: standalone)').matches &&
+  !isNative
 
 async function start() {
   if (showFrame) {
