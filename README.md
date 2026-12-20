@@ -34,10 +34,10 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ## 📱 Tampilan
 
-| | Summary | Grafik | Activity | Assets | Categories | Settings | Tambah transaksi |
-|---|---|---|---|---|---|---|---|
-| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> |
-| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> |
+| | Summary | Grafik | Activity | Kalender | Assets | Categories | Settings | Tambah transaksi |
+|---|---|---|---|---|---|---|---|---|
+| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> |
+| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> |
 
 ---
 
@@ -63,7 +63,13 @@ buka aset → kategori → ganti ke **Dark mode**.
   Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
 
 ### 2. Activity
-- Semua transaksi dikelompokkan per hari dengan total bersih harian.
+- Tombol **List / Calendar** (pilihan terakhir diingat).
+- **Kalender**: grid bulan (mulai Senin) yang menampilkan **uang keluar (merah) & masuk (hijau) tiap hari**, warna kotak makin pekat
+  untuk hari yang makin boros (*heatmap*), hari ini dilingkari, titik untuk hari yang hanya berisi transfer/investasi.
+  - Ringkasan bulan: total **In / Out**, net, jumlah hari aktif, rata-rata keluar per hari.
+  - Ganti bulan dengan tombol ‹ › atau **geser kiri/kanan**; tap judul bulan untuk kembali ke hari ini.
+  - Tap tanggal → daftar transaksi hari itu (bisa edit / swipe hapus) + tombol **Add on [tanggal]** untuk mencatat di hari itu.
+- **List**: semua transaksi dikelompokkan per hari dengan total bersih harian.
 - **Pencarian** (merchant, catatan, kategori, nama rekening, atau nominal) + filter **All / Expenses / Income / Investments / Transfers**.
 - Tiap baris menampilkan rekeningnya (mis. *Food & Drinks · GoPay*); transfer tampil sebagai **BCA → GoPay** dan tidak dihitung ke total harian.
 - **Swipe kiri untuk hapus** dengan tombol yang melebar mengikuti jari + **Undo** di toast.

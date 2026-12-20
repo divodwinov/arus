@@ -1,9 +1,11 @@
-import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
-import { Add, CloseCircle, Note, SearchNormal1, Trash } from 'iconsax-react'
-import { useMemo, useRef, useState } from 'react'
-import { db, type Account, type Category, type Transaction } from '../db/db'
+import { motion } from 'framer-motion'
+import { Add, CloseCircle, Note, SearchNormal1 } from 'iconsax-react'
+import { useMemo, useState } from 'react'
+import { db, type Transaction } from '../db/db'
 import { deleteTransaction, saveTransaction } from '../db/ops'
-import { TxRow } from '../components/TxRow'
+import { CalendarView } from '../components/CalendarView'
+import { SwipeRow } from '../components/SwipeRow'
+import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { GlassCard } from '../components/ui/GlassCard'
 import { useToast } from '../components/ui/Toast'
 import { useEditors } from '../editors/context'
@@ -21,6 +23,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'transfer', label: 'Transfers' },
 ]
 const EMPTY: Transaction[] = []
+type View = 'list' | 'calendar'
+const VIEW_KEY = 'arus-activity-view'
 const PAGE = 40
 
 export function Activity() {
@@ -34,6 +38,11 @@ export function Activity() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [limit, setLimit] = useState(PAGE)
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'calendar' ? 'calendar' : 'list'))
+  const setView = (v: View) => {
+    setViewState(v)
+    localStorage.setItem(VIEW_KEY, v)
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -66,6 +75,27 @@ export function Activity() {
         <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Activity</h1>
         <AddButton label="Add transaction" onClick={() => openTx()} />
       </header>
+
+      <SegmentedControl<View>
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'list', label: 'List' },
+          { value: 'calendar', label: 'Calendar' },
+        ]}
+      />
+
+      {view === 'calendar' ? (
+        <CalendarView
+          txs={txs}
+          catMap={catMap}
+          accMap={accMap}
+          onOpen={(t) => openTx({ tx: t })}
+          onDelete={remove}
+          onAdd={(date) => openTx({ prefill: { date } })}
+        />
+      ) : (
+        <>
 
       <div className="glass flex min-h-12 items-center gap-2 rounded-full px-4">
         <Ico icon={SearchNormal1} size={19} variant="Linear" className="shrink-0 text-ink-3" />
@@ -142,6 +172,8 @@ export function Activity() {
         </button>
       )}
       {filtered.length > 0 && <p className="px-1 text-center text-[12px] text-ink-3">Swipe a row left to delete · tap to edit</p>}
+        </>
+      )}
     </div>
   )
 }
@@ -159,71 +191,6 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
     >
       <Ico icon={Add} size={24} variant="Linear" />
     </motion.button>
-  )
-}
-
-const ACTION_W = 88
-
-/** Row that reveals a Delete button when swiped left. */
-function SwipeRow({
-  tx,
-  category,
-  accounts,
-  onOpen,
-  onDelete,
-}: {
-  tx: Transaction
-  category?: Category
-  accounts: Map<number, Account>
-  onOpen: () => void
-  onDelete: () => void
-}) {
-  const x = useMotionValue(0)
-  const actionW = useTransform(x, (v) => Math.max(0, -v))
-  const isOpen = useRef(false)
-  const dragged = useRef(false)
-
-  const settle = (open: boolean) => {
-    isOpen.current = open
-    animate(x, open ? -ACTION_W : 0, spring)
-  }
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    settle(info.offset.x < -ACTION_W / 2 || info.velocity.x < -400)
-    setTimeout(() => (dragged.current = false), 0)
-  }
-
-  return (
-    <div className="relative">
-      <motion.button
-        type="button"
-        onClick={onDelete}
-        className="absolute inset-y-0 right-0 flex items-center justify-center gap-1 overflow-hidden bg-[#E5484D] text-[13px] font-semibold whitespace-nowrap text-white"
-        style={{ width: actionW }}
-        tabIndex={-1}
-      >
-        <Ico icon={Trash} size={18} />
-        Delete
-      </motion.button>
-      <motion.div
-        className="relative px-4"
-        style={{ x, touchAction: 'pan-y' }}
-        drag="x"
-        dragConstraints={{ left: -ACTION_W, right: 0 }}
-        dragElastic={{ left: 0.2, right: 0 }}
-        dragMomentum={false}
-        onDragStart={() => (dragged.current = true)}
-        onDragEnd={onDragEnd}
-        onClickCapture={(e) => {
-          if (dragged.current) e.stopPropagation()
-          else if (isOpen.current) {
-            e.stopPropagation()
-            settle(false)
-          }
-        }}
-      >
-        <TxRow tx={tx} category={category} accounts={accounts} onClick={onOpen} showDay={false} />
-      </motion.div>
-    </div>
   )
 }
 
