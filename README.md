@@ -55,7 +55,6 @@ buka aset → kategori → ganti ke **Dark mode**.
   - **Pembayaran tagihan tidak memakai jatah harian,** karena uangnya sudah disisihkan.
   - **Tap kartunya** untuk melihat rinciannya.
 - **Upcoming bills**: tagihan yang jatuh tempo dalam 7 hari (atau tagihan berikutnya). Tombol **Paid** mencatat pengeluarannya dari rekening tagihan itu, lalu memindahkan tagihan ke bulan depan. Ada **Undo**.
-- **Pengingat "Anything to log today?"** muncul setelah jam pengingat kalau hari ini belum ada catatan.
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi & target tabungan periode ini + persentase dari pemasukan.
 - **Savings goals**: 3 goal teratas dengan progres dan setoran per bulan (lihat bagian 6).
@@ -182,7 +181,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
   - **Daily reminder to log:** jam bisa diatur.
   - **Bill reminders:** pengingat tagihan.
   - **Di aplikasi iOS:** semuanya jadi notifikasi yang dijadwalkan di HP, tanpa server: 14 hari ke depan, hari yang sudah ada catatannya dilewati, dan tagihan diingatkan H-1 dan di hari jatuh tempo jam 09.00.
-  - **Di PWA:** pengingat tampil saat aplikasi dibuka.
+  - **Di PWA:** notifikasi terjadwal tidak bisa dipakai.
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
 - **Data**: **Backup JSON** (termasuk foto, rekening, target tabungan & tagihan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),

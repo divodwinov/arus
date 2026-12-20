@@ -23,7 +23,7 @@ import { formatDayHeading } from '../lib/format'
 import { Ico } from '../lib/icons'
 import { defaultSpec, previousRange, resolvePeriod, setPaydayDay, type PeriodSpec } from '../lib/period'
 import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
-import { BillsCard, LogNudge } from '../components/summary/BillsCard'
+import { BillsCard } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
   savingsRate, totals,
@@ -41,16 +41,10 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   const [picker, setPicker] = useState(false)
   const [report, setReport] = useState(false)
   const [donutType, setDonutType] = useState<'expense' | 'income'>('expense')
-  const { openTx, openAccount, scan, openChat, openPayday } = useEditors()
-  const dailyReminder = useSetting<boolean>('dailyReminder', true)
-  const reminderTime = useSetting<string>('reminderTime', '21:00')
+  const { openTx, openAccount, scan, openPayday } = useEditors()
 
   const now = new Date()
   const period = useMemo(() => resolvePeriod(spec), [spec])
-  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const loggedToday = useCachedLiveQuery(`logged-today:${today0}`, () => db.transactions.where('date').aboveOrEqual(today0).count(), [today0], 1)
-  const [rh, rm] = reminderTime.split(':').map(Number)
-  const nudge = dailyReminder && loggedToday === 0 && now.getHours() * 60 + now.getMinutes() >= rh * 60 + rm
   const prev = useMemo(() => previousRange(period), [period])
 
   const txs = useCachedLiveQuery(
@@ -115,7 +109,6 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           onOpenAccount={(a) => openAccount({ account: a })}
           onOpenAccounts={onOpenAssets}
         />
-        {nudge && <LogNudge onLog={openChat} />}
         <SafeToSpendCard payday={payday} onSetPayday={openPayday} />
         <ChatBar />
         <QuickActions onAction={onQuick} />

@@ -1,4 +1,4 @@
-import { Add, ArrowRight2, Edit } from 'iconsax-react'
+import { Add, ArrowRight2 } from 'iconsax-react'
 import { useMemo } from 'react'
 import { BillRow, usePayBill } from '../../editors/BillsSheet'
 import { useEditors } from '../../editors/context'
@@ -52,20 +52,3 @@ export function BillsCard() {
   )
 }
 
-/** Shown after the daily reminder time when nothing has been logged today. */
-export function LogNudge({ onLog }: { onLog: () => void }) {
-  return (
-    <GlassCard className="flex items-center gap-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/14">
-        <Ico icon={Edit} size={20} color="var(--accent-ink)" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold text-ink">Anything to log today?</p>
-        <p className="text-[12px] text-ink-3">Nothing recorded yet. It takes a few seconds.</p>
-      </div>
-      <button type="button" onClick={onLog} className="min-h-9 shrink-0 rounded-full bg-accent-ink px-3.5 text-[13px] font-semibold text-on-accent">
-        Log now
-      </button>
-    </GlassCard>
-  )
-}
