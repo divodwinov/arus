@@ -14,8 +14,7 @@
     <script>
       // apply the saved appearance before first paint (see src/lib/theme.ts)
       try {
-        var p = localStorage.getItem('arus-theme') || 'system'
-        var d = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var d = localStorage.getItem('arus-theme') === 'dark'
         if (d) document.documentElement.classList.add('dark')
         document.querySelector('meta[name="theme-color"]').setAttribute('content', d ? '#071A21' : '#F4F7F8')
       } catch (e) {}

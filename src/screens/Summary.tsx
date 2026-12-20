@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowRight2, Note } from 'iconsax-react'
+import { ArrowRight2, Note, DocumentText } from 'iconsax-react'
 import { useMemo, useState } from 'react'
 import { db, type Asset, type Transaction } from '../db/db'
 import { AssetCard } from '../components/summary/AssetCard'
@@ -10,6 +10,8 @@ import { QuickActions, type QuickAction } from '../components/summary/QuickActio
 import { StatGrid } from '../components/summary/StatGrid'
 import { TrendChart } from '../components/summary/TrendChart'
 import { ChatBar } from '../components/ChatBar'
+import { ReportSheet } from '../components/ReportSheet'
+import { IconButton } from '../components/ui/IconButton'
 import { GoalsCard } from '../components/GoalRow'
 import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
@@ -30,6 +32,7 @@ const EMPTY_ASSETS: Asset[] = []
 export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOpenAssets: () => void }) {
   const [spec, setSpec] = useState<PeriodSpec>(DEFAULT_SPEC)
   const [picker, setPicker] = useState(false)
+  const [report, setReport] = useState(false)
   const [donutType, setDonutType] = useState<'expense' | 'income'>('expense')
   const { openTx, openAccount, scan } = useEditors()
 
@@ -81,7 +84,10 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
           <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Summary</h1>
         </div>
-        <AddButton label="Add transaction" onClick={() => openTx()} />
+        <div className="flex items-end gap-2">
+          <IconButton icon={DocumentText} label="PDF report" onClick={() => setReport(true)} className="mb-1" />
+          <AddButton label="Add transaction" onClick={() => openTx()} />
+        </div>
       </header>
 
       <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(DEFAULT_SPEC)} />
@@ -140,6 +146,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
       </motion.div>
 
       <PeriodPicker open={picker} current={spec} onClose={() => setPicker(false)} onApply={setSpec} />
+      <ReportSheet open={report} period={period} onClose={() => setReport(false)} />
     </div>
   )
 }

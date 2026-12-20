@@ -1,23 +1,23 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Appearance: follow the phone (System) or force Light/Dark.
+ * Appearance: Light (default) or Dark.
  * Stored in localStorage (a device preference, not part of backups) so index.html can apply it
  * before the first paint — no white flash when opening in dark mode.
  */
-export type ThemePref = 'system' | 'light' | 'dark'
+export type ThemePref = 'light' | 'dark'
 
 const KEY = 'arus-theme'
 const BG = { light: '#F4F7F8', dark: '#071A21' }
-const dark = window.matchMedia('(prefers-color-scheme: dark)')
 
 export function getThemePref(): ThemePref {
   const v = localStorage.getItem(KEY)
-  return v === 'light' || v === 'dark' ? v : 'system'
+  // anything else (nothing saved yet, or the old 'system') means Light
+  return v === 'dark' ? 'dark' : 'light'
 }
 
 export function resolvedTheme(pref = getThemePref()): 'light' | 'dark' {
-  return pref === 'system' ? (dark.matches ? 'dark' : 'light') : pref
+  return pref
 }
 
 export function applyTheme() {
@@ -32,10 +32,9 @@ export function setThemePref(p: ThemePref) {
   applyTheme()
 }
 
-/** Keep in sync with the phone's setting and with other windows (desktop phone frame ↔ app). */
+/** Keep in sync with other windows (desktop phone frame ↔ app). */
 export function watchTheme() {
   applyTheme()
-  dark.addEventListener('change', applyTheme)
   window.addEventListener('storage', (e) => e.key === KEY && applyTheme())
 }
 

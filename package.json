@@ -1,7 +1,7 @@
 {
   "name": "arus",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -16,6 +16,8 @@
     "dexie-react-hooks": "^4.4.0",
     "framer-motion": "^15.0.3",
     "iconsax-react": "^0.0.8",
+    "jspdf": "^3.0.4",
+    "jspdf-autotable": "^5.0.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",

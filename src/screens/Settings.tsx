@@ -119,12 +119,10 @@ export function Settings() {
           value={theme}
           onChange={setTheme}
           options={[
-            { value: 'system', label: 'System' },
             { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
           ]}
         />
-        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">System follows your iPhone's Light/Dark setting.</p>
       </section>
 
       <Group title="Scanning" footer="When on, a scanned receipt with a readable total is saved straight away. You can still tap Edit on the confirmation.">
