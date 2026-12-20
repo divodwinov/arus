@@ -12,8 +12,12 @@ import { AccountForm, type AccountOpenOpts } from './AccountForm'
 import { AssetForm, type AssetOpenOpts } from './AssetForm'
 import { CategoryForm, type CategoryOpenOpts } from './CategoryForm'
 import { ChatSheet } from './ChatSheet'
+import { GoalForm, type GoalFormOpts } from './GoalForm'
+import { GoalMoneySheet, type GoalMoneyOpts } from './GoalMoneySheet'
+import { GoalSheet } from './GoalSheet'
 import { EditorCtx, type EditorApi, type ScanKind } from './context'
 import { ScanSheet, type ScanState } from './ScanSheet'
+import { GoalMapCtx, useGoals } from '../hooks/data'
 import { TxForm, type TxOpenOpts } from './TxForm'
 
 interface Slot<T> {
@@ -43,6 +47,11 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [acc, openAccSlot, closeAcc] = useSlot<AccountOpenOpts>({})
   const [scan, setScan] = useState<ScanState>(IDLE_SCAN)
   const [chatOpen, setChatOpen] = useState(false)
+  const [goalView, setGoalView] = useState<{ open: boolean; id: number | null }>({ open: false, id: null })
+  const [goalForm, openGoalFormSlot, closeGoalForm] = useSlot<GoalFormOpts>({})
+  const goals = useGoals()
+  const goalMap = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals])
+  const [goalMoney, openGoalMoneySlot, closeGoalMoney] = useSlot<GoalMoneyOpts>({})
   const runId = useRef(0)
 
   const closeScan = useCallback(() => {
@@ -148,18 +157,27 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<EditorApi>(
     () => ({
-      openTx: (o = {}) => openTxSlot(o),
+      openTx: (o = {}) => {
+        // goal deposits / withdrawals have their own editor
+        const goalId = o.tx?.goalId
+        if (goalId != null) void db.goals.get(goalId).then((goal) => (goal ? openGoalMoneySlot({ goal, tx: o.tx }) : openTxSlot(o)))
+        else openTxSlot(o)
+      },
+      openGoal: (id) => setGoalView({ open: true, id }),
+      openGoalForm: (o = {}) => openGoalFormSlot(o),
+      openGoalMoney: (o) => openGoalMoneySlot(o),
       openCategory: (o = {}) => openCatSlot(o),
       openAsset: (o = {}) => openAssetSlot(o),
       openAccount: (o = {}) => openAccSlot(o),
       openChat: () => setChatOpen(true),
       scan: startScan,
     }),
-    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, startScan],
+    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, startScan],
   )
 
   return (
     <EditorCtx.Provider value={api}>
+      <GoalMapCtx.Provider value={goalMap}>
       {children}
       <ScanSheet state={scan} onCancel={cancelScan} />
       <ChatSheet open={chatOpen} onClose={() => setChatOpen(false)} onEdit={(prefill) => openTxSlot({ prefill })} />
@@ -183,6 +201,22 @@ export function EditorProvider({ children }: { children: ReactNode }) {
           openTxSlot({ prefill: { type: dir, assetId: a.id, categoryId: a.categoryId, merchant: a.name } })
         }}
       />
+      <GoalSheet
+        open={goalView.open}
+        goalId={goalView.id}
+        onClose={() => setGoalView((v) => ({ ...v, open: false }))}
+        onEdit={(goal) => openGoalFormSlot({ goal, onDeleted: () => setGoalView((v) => ({ ...v, open: false })) })}
+        onMoney={(goal, dir, amount) => openGoalMoneySlot({ goal, dir, amount })}
+        onOpenTx={(goal, t) => openGoalMoneySlot({ goal, tx: t })}
+      />
+      <GoalForm key={`gf${goalForm.key}`} open={goalForm.open} opts={goalForm.opts} onClose={closeGoalForm} />
+      <GoalMoneySheet
+        key={`gm${goalMoney.key}`}
+        open={goalMoney.open}
+        opts={goalMoney.opts}
+        onClose={closeGoalMoney}
+        onNewAccount={(onCreated) => openAccSlot({ onCreated })}
+      />
       <AccountForm
         key={`acc${acc.key}`}
         open={acc.open}
@@ -198,6 +232,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         }}
       />
       <CategoryForm key={`cat${cat.key}`} open={cat.open} opts={cat.opts} onClose={closeCat} />
+      </GoalMapCtx.Provider>
     </EditorCtx.Provider>
   )
 }

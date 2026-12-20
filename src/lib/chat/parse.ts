@@ -28,10 +28,17 @@ export interface ChatAsset {
   categoryId: number | null
 }
 
+export interface ChatGoal {
+  id: number
+  name: string
+}
+
 export interface ChatCtx {
   categories: ChatCategory[]
   accounts: ChatAccount[]
   assets: ChatAsset[]
+  /** savings goals: "nabung 500rb buat liburan" */
+  goals?: ChatGoal[]
   now: Date
   /** used when the message names no account (income / expense) */
   lastAccountId?: number | null
@@ -49,6 +56,8 @@ export interface ChatDraft {
   accountGuessed: boolean
   toAccountId: number | null
   assetId: number | null
+  /** deposit into / withdrawal from this savings goal */
+  goalId: number | null
   date: number
   /** "Yesterday", "Mon 14 Dec"… when the message moved the date */
   dateLabel: string | null
@@ -276,6 +285,27 @@ const RE_INCOME =
   /\b(gaji|gajian|terima|diterima|dapat|dapet|dpt|masuk|bonus|thr|cashback|refund|jual|dibayar|bayaran|honor|komisi|fee|freelance|proyek|project|invoice|dividen|untung|transferan|uang masuk|salary|received|income)\b/
 const RE_INVEST = /\b(nabung|menabung|setor|investasi|invest|beli|top ?up)\b/
 const RE_WITHDRAW = /\b(tarik|jual|cairkan|cair|withdraw)\b/
+const RE_SAVE = /\b(nabung|menabung|tabung|tabungan|setor|nyetor|simpan|sisihkan|nyisihin|sisihin|save|saving|deposit)\b/
+const RE_TAKE = /\b(tarik|ambil|cairkan|cair|pakai tabungan|withdraw)\b/
+// words too generic to identify a goal on their own
+const GOAL_STOP = new Set(['trip', 'new', 'baru', 'fund', 'dana', 'buat', 'untuk', 'beli', 'the', 'for', 'and', 'dan', 'saving', 'savings', 'tabungan'])
+
+/** The savings goal a message names: its whole name, or a distinctive word of it ("japan" for "Trip to Japan"). */
+function findGoal(t: string, goals: ChatGoal[]): { goal: ChatGoal; span: Span } | null {
+  let best: { goal: ChatGoal; span: Span; score: number } | null = null
+  for (const g of goals) {
+    const full = words(g.name)
+    const parts = [full, ...full.split(' ').filter((w) => w.length >= 4 && !GOAL_STOP.has(w))]
+    for (const n of parts) {
+      if (n.length < 3) continue
+      const i = t.indexOf(` ${n} `)
+      if (i < 0) continue
+      const score = n.length + (n === full ? 100 : 0)
+      if (!best || score > best.score) best = { goal: g, span: { start: i + 1, end: i + 1 + n.length }, score }
+    }
+  }
+  return best && { goal: best.goal, span: best.span }
+}
 
 /* ---------------- extra chat keywords for the default categories ---------------- */
 
@@ -337,6 +367,8 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
   let accountId: number | null = null
   let toAccountId: number | null = null
   let assetId: number | null = null
+  let goalId: number | null = null
+  const goalHit = findGoal(t, ctx.goals ?? [])
   const consumed: Span[] = [...when.spans]
   if (amount) consumed.push(amount)
 
@@ -363,6 +395,12 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
     if (accountId === toAccountId) toAccountId = null
     consumed.push(...mentions)
     if (atm) consumed.push({ start: atm.index, end: atm.index + atm[0].length })
+  } else if (goalHit && (RE_SAVE.test(t) || RE_TAKE.test(t) || /\b(buat|untuk|ke|for|to)\s+$/.test(t.slice(0, goalHit.span.start)))) {
+    // savings goal: "nabung 500rb buat japan", "tarik 1jt dari laptop"
+    type = RE_TAKE.test(t) && !RE_SAVE.test(t) ? 'withdraw' : 'invest'
+    goalId = goalHit.goal.id
+    accountId = mentions[0]?.account.id ?? null
+    consumed.push(...mentions, goalHit.span)
   } else if (assetHit && (RE_INVEST.test(t) || RE_WITHDRAW.test(t))) {
     type = RE_WITHDRAW.test(t) && !/\b(beli|nabung|setor)\b/.test(t) ? 'withdraw' : 'invest'
     assetId = assetHit.a.id
@@ -418,6 +456,7 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
     accountGuessed,
     toAccountId,
     assetId,
+    goalId,
     date: when.date.getTime(),
     dateLabel: when.label,
     missing,

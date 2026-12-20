@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Add, ArrowRight, Camera, CloseCircle, ScanBarcode, Trash } from 'iconsax-react'
 import { useEffect, useMemo, useState } from 'react'
-import { db, setSetting, type Account, type Asset, type Transaction, type TxType } from '../db/db'
+import { db, setSetting, type Asset, type Transaction, type TxType } from '../db/db'
 import { deleteTransaction, saveTransaction } from '../db/ops'
 import { Chip } from '../components/ui/Chip'
 import { FieldGroup, FieldRow, PillButton, TextArea, TextInput } from '../components/ui/Form'
@@ -10,7 +10,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useAccounts, useBalances, useCategories, useSetting } from '../hooks/data'
-import { AccountLogo } from '../components/ui/AccountLogo'
+import { AccountPicker } from '../components/AccountPicker'
 import { compressImage, pickFile } from '../lib/files'
 import { formatRp } from '../lib/format'
 import { categoryIcon, Ico } from '../lib/icons'
@@ -335,61 +335,5 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
         )}
       </div>
     </Sheet>
-  )
-}
-
-/** Chips to pick a bank / e-wallet / cash account, with its balance. */
-function AccountPicker({
-  label,
-  accounts,
-  balances,
-  value,
-  onChange,
-  onNew,
-  allowNone,
-}: {
-  label: string
-  accounts: Account[]
-  balances: Map<number, number>
-  value: number | null
-  onChange: (id: number | null) => void
-  onNew: () => void
-  allowNone?: boolean
-}) {
-  return (
-    <section>
-      <p className="mb-2 px-1 text-[13px] text-ink-2">{label}</p>
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-        {accounts.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            aria-pressed={value === a.id}
-            onClick={() => onChange(allowNone && value === a.id ? null : a.id)}
-            className={`flex min-h-12 shrink-0 items-center gap-2 rounded-[12px] border-[0.5px] py-1.5 pr-3.5 pl-2.5 text-left transition-colors ${
-              value === a.id ? '' : 'glass border-transparent'
-            }`}
-            style={value === a.id ? { background: `${a.color}1F`, borderColor: `${a.color}80` } : undefined}
-          >
-            <AccountLogo account={a} size={28} />
-            <span className="leading-tight">
-              <span className={`block text-[14px] font-medium ${value === a.id ? 'text-ink' : 'text-ink-2'}`}>{a.name}</span>
-              <span className="num block text-[11px] text-ink-3">{formatRp(balances.get(a.id) ?? a.openingBalance)}</span>
-            </span>
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={onNew}
-          className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-[12px] border border-dashed border-accent/50 px-3.5 text-[14px] font-medium text-accent-ink"
-        >
-          <Ico icon={Add} size={18} variant="Linear" />
-          {accounts.length ? 'New' : 'Add account'}
-        </button>
-      </div>
-      {allowNone && accounts.length > 0 && value === null && (
-        <p className="mt-1.5 px-1 text-[12px] text-ink-3">Not linked to an account — tap one to link it.</p>
-      )}
-    </section>
   )
 }

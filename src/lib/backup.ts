@@ -1,11 +1,11 @@
-import { db, setSetting, type Account, type Asset, type Category, type Setting, type Transaction } from '../db/db'
+import { db, setSetting, type Account, type Asset, type Category, type Goal, type Setting, type Transaction } from '../db/db'
 import { blobToDataUrl, dataUrlToBlob, saveFile, todayStamp } from './files'
 
 const TYPE_LABEL: Record<Transaction['type'], string> = {
   expense: 'Expense',
   income: 'Income',
-  invest: 'Investment deposit',
-  withdraw: 'Investment withdrawal',
+  invest: 'Deposit',
+  withdraw: 'Withdrawal',
   transfer: 'Transfer',
 }
 
@@ -15,19 +15,21 @@ const csvCell = (v: unknown) => {
 }
 
 export async function exportCsv() {
-  const [txs, cats, assets, accounts] = await Promise.all([
+  const [txs, cats, assets, accounts, goals] = await Promise.all([
     db.transactions.orderBy('date').toArray(),
     db.categories.toArray(),
     db.assets.toArray(),
     db.accounts.toArray(),
+    db.goals.toArray(),
   ])
+  const goalName = new Map(goals.map((g) => [g.id, g.name]))
   const accName = new Map(accounts.map((a) => [a.id, a.name]))
   const acc = (id: number | null | undefined) => (id != null ? (accName.get(id) ?? '') : '')
   const catName = new Map(cats.map((c) => [c.id, c.name]))
   const assetName = new Map(assets.map((a) => [a.id, a.name]))
   const pad = (n: number) => String(n).padStart(2, '0')
   const rows = [
-    ['Date', 'Time', 'Type', 'Amount (IDR)', 'Category', 'Merchant', 'Note', 'Account', 'To account', 'Asset', 'Source'],
+    ['Date', 'Time', 'Type', 'Amount (IDR)', 'Category', 'Merchant', 'Note', 'Account', 'To account', 'Asset', 'Savings goal', 'Source'],
     ...txs.map((t) => {
       const d = new Date(t.date)
       return [
@@ -35,12 +37,13 @@ export async function exportCsv() {
         `${pad(d.getHours())}:${pad(d.getMinutes())}`,
         TYPE_LABEL[t.type],
         t.type === 'expense' || t.type === 'invest' ? -t.amount : t.amount,
-        t.type === 'transfer' ? '' : t.categoryId != null ? (catName.get(t.categoryId) ?? '') : 'Uncategorized',
+        t.type === 'transfer' || t.goalId != null ? '' : t.categoryId != null ? (catName.get(t.categoryId) ?? '') : 'Uncategorized',
         t.merchant,
         t.note,
         acc(t.accountId),
         t.type === 'transfer' ? acc(t.toAccountId) : '',
         t.assetId != null ? (assetName.get(t.assetId) ?? '') : '',
+        t.goalId != null ? (goalName.get(t.goalId) ?? '') : '',
         t.source,
       ]
     }),
@@ -59,16 +62,19 @@ interface BackupFile {
   assets: Asset[]
   /** since Arus 1.1 — older backups have a single 'openingCash' setting instead */
   accounts?: Account[]
+  /** since Arus 1.5 */
+  goals?: Goal[]
   settings: Setting[]
   transactions: (Omit<Transaction, 'photo'> & { photo?: string })[]
 }
 
 /** Full backup including receipt photos (as base64 data URLs). */
 export async function exportBackup() {
-  const [categories, assets, accounts, settings, txs] = await Promise.all([
+  const [categories, assets, accounts, goals, settings, txs] = await Promise.all([
     db.categories.toArray(),
     db.assets.toArray(),
     db.accounts.toArray(),
+    db.goals.toArray(),
     db.settings.toArray(),
     db.transactions.toArray(),
   ])
@@ -80,6 +86,7 @@ export async function exportBackup() {
     categories,
     assets,
     accounts,
+    goals,
     // the PIN is device-specific and never leaves the device
     settings: settings.filter((s) => s.key !== 'pinHash'),
     transactions,
@@ -108,12 +115,13 @@ export async function restoreBackup(data: BackupFile) {
   const accounts: Account[] =
     data.accounts ??
     (opening ? [{ id: 1, name: 'Cash', kind: 'cash', color: '#2BB673', openingBalance: opening, order: 0, createdAt: Date.now() }] : [])
-  await db.transaction('rw', [db.categories, db.assets, db.accounts, db.transactions, db.settings], async () => {
+  await db.transaction('rw', [db.categories, db.assets, db.accounts, db.goals, db.transactions, db.settings], async () => {
     const pin = await db.settings.get('pinHash')
-    await Promise.all([db.categories.clear(), db.assets.clear(), db.accounts.clear(), db.transactions.clear(), db.settings.clear()])
+    await Promise.all([db.categories.clear(), db.assets.clear(), db.accounts.clear(), db.goals.clear(), db.transactions.clear(), db.settings.clear()])
     await db.categories.bulkAdd(data.categories)
     await db.assets.bulkAdd(data.assets ?? [])
     await db.accounts.bulkAdd(accounts)
+    await db.goals.bulkAdd(data.goals ?? [])
     await db.transactions.bulkAdd(txs)
     await db.settings.bulkPut([...settings, { key: 'initialized', value: true }])
     if (pin) await db.settings.put(pin)

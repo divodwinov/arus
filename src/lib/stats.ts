@@ -172,6 +172,7 @@ export interface AssetGroup {
 }
 
 export const CASH_ASSET_ID = -1
+export const GOALS_ASSET_ID = -2
 
 export interface AssetSummary {
   value: number
@@ -185,16 +186,18 @@ export interface AssetSummary {
 /** The automatic "Bank & e-wallet" group: all account balances, so total wealth includes liquid money. */
 export const ACCOUNTS_GROUP = { id: CASH_ASSET_ID, name: 'Bank & e-wallet', icon: 'Bank', color: '#22B5C9' }
 
-/** Investments + an automatic entry for liquid money (accounts), grouped by asset category. */
-export function assetSummary(input: Asset[], cats: Category[], cash = 0): AssetSummary {
-  const assets: Asset[] = cash
-    ? [...input, { id: CASH_ASSET_ID, name: 'Bank & e-wallet', categoryId: CASH_ASSET_ID, value: cash, invested: cash, updatedAt: Date.now(), note: 'Auto' }]
-    : input
+/** The automatic "Savings goals" group: money set aside in goals. */
+export const GOALS_GROUP = { id: GOALS_ASSET_ID, name: 'Savings goals', icon: 'Strongbox', color: '#34D399' }
+
+/** Investments + automatic entries for liquid money (accounts) and savings goals, grouped by asset category. */
+export function assetSummary(input: Asset[], cats: Category[], cash = 0, goals = 0): AssetSummary {
+  const auto = (id: number, name: string, value: number): Asset => ({ id, name, categoryId: id, value, invested: value, updatedAt: Date.now(), note: 'Auto' })
+  const assets: Asset[] = [...input, ...(cash ? [auto(CASH_ASSET_ID, 'Bank & e-wallet', cash)] : []), ...(goals ? [auto(GOALS_ASSET_ID, 'Savings goals', goals)] : [])]
   const map = new Map<number | null, AssetGroup>()
   let value = 0
   let invested = 0
   for (const a of assets) {
-    const c = a.categoryId === CASH_ASSET_ID ? ACCOUNTS_GROUP : cats.find((x) => x.id === a.categoryId)
+    const c = a.categoryId === CASH_ASSET_ID ? ACCOUNTS_GROUP : a.categoryId === GOALS_ASSET_ID ? GOALS_GROUP : cats.find((x) => x.id === a.categoryId)
     const key = c ? c.id : null
     let g = map.get(key)
     if (!g) {

@@ -19,6 +19,11 @@ const ctx: ChatCtx = {
     { id: 10, name: 'Bitcoin', categoryId: 99 },
     { id: 11, name: 'BBCA', categoryId: 98 },
   ],
+  goals: [
+    { id: 20, name: 'Trip to Japan' },
+    { id: 21, name: 'New laptop' },
+    { id: 22, name: 'Dana darurat' },
+  ],
   now,
   lastAccountId: 1,
 }
@@ -154,5 +159,21 @@ describe('splitChat', () => {
   it('keeps one entry when the pieces are not all amounts', () => {
     expect(splitChat('nasi, ayam dan es teh 35rb')).toEqual(['nasi, ayam dan es teh 35rb'])
     expect(splitChat('transfer 1jt dari bca ke jago')).toEqual(['transfer 1jt dari bca ke jago'])
+  })
+})
+
+describe('savings goals', () => {
+  it('deposit by a distinctive word of the goal', () => {
+    expect(p('nabung 500rb buat japan')).toMatchObject({ type: 'invest', goalId: 20, amount: 500_000, accountId: 1, accountGuessed: true, assetId: null })
+    expect(p('setor laptop 1jt dari jago')).toMatchObject({ type: 'invest', goalId: 21, accountId: 2, accountGuessed: false })
+    expect(p('sisihkan 300rb ke dana darurat pake gopay')).toMatchObject({ type: 'invest', goalId: 22, accountId: 3 })
+    expect(p('transfer 1jt ke japan dari bca')).toMatchObject({ type: 'invest', goalId: 20, accountId: 1 })
+  })
+  it('withdraw', () => {
+    expect(p('tarik 2jt dari laptop ke bca')).toMatchObject({ type: 'withdraw', goalId: 21, accountId: 1 })
+  })
+  it('only when the message is about saving', () => {
+    expect(p('beli laptop 12jt')).toMatchObject({ type: 'expense', goalId: null })
+    expect(p('nabung 500rb')).toMatchObject({ goalId: null })
   })
 })

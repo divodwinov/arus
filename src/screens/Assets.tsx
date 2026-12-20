@@ -9,26 +9,31 @@ import { GlassCard } from '../components/ui/GlassCard'
 import { RollingNumber } from '../components/ui/RollingNumber'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
-import { useAccounts, useBalances, useCachedLiveQuery, useCategories } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoals, useGoalTxs } from '../hooks/data'
+import { GoalRow } from '../components/GoalRow'
+import { goalProgress, goalSaved } from '../lib/goals'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
 import { KIND_ICON, KIND_LABEL } from '../lib/accounts'
 import { formatPercent, formatRp } from '../lib/format'
 import { categoryIcon, Ico } from '../lib/icons'
-import { assetSummary, CASH_ASSET_ID } from '../lib/stats'
+import { assetSummary, CASH_ASSET_ID, GOALS_ASSET_ID } from '../lib/stats'
 
 const EMPTY: Asset[] = []
 
 export function Assets() {
-  const { openAsset, openAccount, openTx } = useEditors()
+  const { openAsset, openAccount, openTx, openGoal, openGoalForm } = useEditors()
   const toast = useToast()
   const assets = useCachedLiveQuery('assets', () => db.assets.toArray(), [], EMPTY)
   const categories = useCategories()
   const accounts = useAccounts()
   const balances = useBalances()
   const cash = balances.total
-  const s = useMemo(() => assetSummary(assets, categories, cash), [assets, categories, cash])
-  const investGroups = s.groups.filter((g) => g.category.id !== CASH_ASSET_ID)
+  const goals = useGoals()
+  const goalTxs = useGoalTxs()
+  const goalsSaved = useMemo(() => goals.reduce((n, g) => n + goalSaved(g, goalTxs), 0), [goals, goalTxs])
+  const s = useMemo(() => assetSummary(assets, categories, cash, goalsSaved), [assets, categories, cash, goalsSaved])
+  const investGroups = s.groups.filter((g) => g.category.id !== CASH_ASSET_ID && g.category.id !== GOALS_ASSET_ID)
   const investValue = investGroups.reduce((n, g) => n + g.value, 0)
   const investCost = investGroups.reduce((n, g) => n + g.invested, 0)
   const investGain = investValue - investCost
@@ -48,7 +53,7 @@ export function Assets() {
           <RollingNumber text={formatRp(s.value)} />
         </p>
         <p className="mt-0.5 text-[13px] text-ink-3">
-          {accounts.length} account{accounts.length === 1 ? '' : 's'} · {assets.length} investment{assets.length === 1 ? '' : 's'}
+          {accounts.length} account{accounts.length === 1 ? '' : 's'} · {goals.length} goal{goals.length === 1 ? '' : 's'} · {assets.length} investment{assets.length === 1 ? '' : 's'}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <div className="rounded-[14px] bg-tile p-3">
@@ -58,12 +63,20 @@ export function Assets() {
             </p>
           </div>
           <div className="rounded-[14px] bg-tile p-3">
-            <p className="text-[13px] text-ink-2">Investments</p>
+            <p className="text-[13px] text-ink-2">Savings goals</p>
             <p className="num mt-1 truncate text-[16px] font-bold text-ink">
-              <RollingNumber text={formatRp(investValue)} />
+              <RollingNumber text={formatRp(goalsSaved)} />
             </p>
+          </div>
+          <div className="col-span-2 flex items-end justify-between gap-3 rounded-[14px] bg-tile p-3">
+            <div className="min-w-0">
+              <p className="text-[13px] text-ink-2">Investments</p>
+              <p className="num mt-1 truncate text-[16px] font-bold text-ink">
+                <RollingNumber text={formatRp(investValue)} />
+              </p>
+            </div>
             {investCost > 0 && (
-              <p className={`num truncate text-[12px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
+              <p className={`num shrink-0 text-[12px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
                 {up ? '+' : '−'}
                 {formatPercent((Math.abs(investGain) / investCost) * 100, 1)} vs cost
               </p>
@@ -141,6 +154,35 @@ export function Assets() {
               <p className={`num shrink-0 text-[15px] font-bold ${balances.unlinked < 0 ? 'text-expense-ink' : 'text-ink'}`}>
                 {formatRp(balances.unlinked)}
               </p>
+            </button>
+          )}
+        </GlassCard>
+      </section>
+
+      {/* savings goals */}
+      <section>
+        <div className="mb-2 flex items-center gap-2 px-1">
+          <h2 className="flex-1 text-[17px] font-semibold text-ink">Savings goals</h2>
+          <button
+            type="button"
+            onClick={() => openGoalForm({ onCreated: openGoal })}
+            className="glass flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-accent-ink"
+          >
+            <Ico icon={Add} size={16} variant="Linear" />
+            New
+          </button>
+        </div>
+        <GlassCard padded={false} className="divide-y divide-hairline px-4">
+          {goals.map((g) => (
+            <GoalRow key={g.id} goal={g} progress={goalProgress(g, goalTxs)} onClick={() => openGoal(g.id)} />
+          ))}
+          {goals.length === 0 && (
+            <button type="button" onClick={() => openGoalForm({ onCreated: openGoal })} className="flex w-full items-center gap-3 py-4 text-left">
+              <CategoryBadge icon="Strongbox" color="#34D399" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium text-ink">Start a savings goal</p>
+                <p className="text-[12px] text-ink-3">Set a target and date, then deposit from your accounts</p>
+              </div>
             </button>
           )}
         </GlassCard>

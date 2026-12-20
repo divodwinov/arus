@@ -34,10 +34,10 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ## 📱 Tampilan
 
-| | Summary | Grafik | Activity | Kalender | Assets | Categories | Settings | Tambah transaksi | Quick add |
-|---|---|---|---|---|---|---|---|---|---|
-| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> | <img src="docs/screenshots/light-quick-add.png" width="120"/> |
-| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> | <img src="docs/screenshots/dark-quick-add.png" width="120"/> |
+| | Summary | Grafik | Activity | Kalender | Assets | Target tabungan | Categories | Settings | Tambah transaksi | Quick add |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-goal.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> | <img src="docs/screenshots/light-quick-add.png" width="120"/> |
+| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-goal.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> | <img src="docs/screenshots/dark-quick-add.png" width="120"/> |
 
 ---
 
@@ -50,7 +50,8 @@ buka aset → kategori → ganti ke **Dark mode**.
   Ada penanda **Not in an account** bila masih ada transaksi tanpa rekening.
 - Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
-- **Saved & invested**: total setoran investasi periode ini + persentase dari pemasukan.
+- **Saved & invested**: total setoran investasi & target tabungan periode ini + persentase dari pemasukan.
+- **Savings goals**: 3 goal teratas dengan progres dan setoran per bulan (lihat bagian 6).
 - **Quick add**: kotak chat untuk mencatat dengan mengetik (lihat bagian 3).
 - **Quick actions**: *Receipt* (foto struk), *Screenshot* (bukti transfer/e-wallet), *Manual*.
 - **Total wealth · as of today**: semua rekening + semua investasi, untung/rugi vs modal,
@@ -94,7 +95,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Bagian yang belum ketemu (nominal / rekening tujuan transfer) ditandai, tombol Save menunggu sampai lengkap.
 
 ### 4. Tambah / edit transaksi
-- Tipe **Expense / Income / Invest / Transfer** (Invest punya sub-pilihan **Deposit / Withdraw**).
+- Tipe **Expense / Income / Invest / Transfer** (setoran ke target tabungan punya layar sendiri, lihat bagian 6) (Invest punya sub-pilihan **Deposit / Withdraw**).
 - Pilihan rekening **Paid from / Received in** berupa kartu kecil berisi saldo; default = rekening terakhir dipakai.
 - **Transfer** antar rekening (mis. top up GoPay dari BCA, tarik tunai): pilih *From* & *To*, plus pratinjau saldo sesudahnya.
 - **Keypad besar** khusus angka (termasuk `000`), nominal tampil besar dengan pemisah ribuan.
@@ -119,8 +120,22 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Opsi **Auto-save after scan** (langsung tersimpan + toast *Edit*). Scan bisa dibatalkan kapan saja.
 - Data OCR (±8 MB) diunduh sekali lalu di-cache → scan berikutnya **jalan offline**.
 
-### 6. Assets: rekening, e-wallet & investasi
-- **Total wealth** = semua rekening + semua investasi, dengan rincian *Bank & e-wallet* vs *Investments*.
+### 6. Target tabungan (Savings goals)
+- Buat goal (mis. **Trip to Japan**, **Laptop**, **Dana darurat**) dari template atau sendiri: nama, ikon, warna,
+  **target**, **tanggal target** (bulan; preset 6 bulan / 1 tahun / 2 tahun, atau tanpa deadline) dan **sudah terkumpul** sebelum pakai Arus.
+- Tiap goal menampilkan **% tercapai** (cincin progres), sisa, dan **berapa yang perlu disisihkan per bulan**
+  (sisa ÷ bulan tersisa, dibulatkan ke Rp 1.000; nilai bulan ini tidak berubah saat kamu menyetor).
+- Status **On track / Behind / Past deadline / Reached**, dibandingkan garis lurus dari awal sampai deadline.
+  Tanpa deadline: perkiraan selesai dari rata-rata setoran 3 bulan terakhir.
+- **Deposit** dari rekening (uang keluar dari rekening, disimpan di goal) dan **Withdraw** kembali ke rekening,
+  dengan tombol cepat *This month* / *All the rest* / *Everything*. Riwayat setoran bisa diedit atau dihapus.
+- Uang di goal tetap dihitung di **Total wealth** (grup *Savings goals*) dan di **Saved & invested**.
+- Tampil di **Summary** (3 goal teratas) dan **Assets**; setoran tampil di Activity sebagai *Deposit · Trip to Japan*.
+- Lewat chat juga bisa: `nabung 500rb buat japan`, `setor laptop 1jt dari jago`, `tarik 2jt dari laptop ke bca`.
+- Hapus goal → setorannya ikut dihapus, uangnya kembali ke rekening asal.
+
+### 7. Assets: rekening, e-wallet & investasi
+- **Total wealth** = semua rekening + target tabungan + semua investasi, dengan rincian *Bank & e-wallet*, *Savings goals* dan *Investments*.
 - **Pilih bank/e-wallet** dari grid **logo asli** (BCA, BRI, Mandiri, BNI, BSI, Jago, SeaBank, blu, CIMB, Jenius, Permata, Danamon, BTN, OCBC, GoPay, OVO, DANA, ShopeePay, LinkAja, dll.):
   nama, jenis, dan warnanya terisi otomatis. Rekening lama otomatis dapat logo dari namanya.
 - **Bank & e-wallet**: daftar rekening (jenis **Bank / E-wallet / Cash**, warna, saldo awal) dengan saldo yang
@@ -134,24 +149,24 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
 - Total aset, total modal, gain/loss keseluruhan.
 
-### 7. Categories
+### 8. Categories
 - Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
 - **Drag untuk mengurutkan** (urutan tersimpan).
 - Edit nama, warna (12 warna + pemilih warna bebas), ikon (grid Iconsax), dan **kata kunci** untuk auto-kategori scan.
 - Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
 
-### 8. Settings
+### 9. Settings
 - **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
-- **Data**: **Backup JSON** (termasuk foto & rekening), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
+- **Data**: **Backup JSON** (termasuk foto, rekening & target tabungan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
   **Export CSV** (dengan kolom *Account* & *To account*, siap dibuka di Excel/Sheets),
   hapus semua transaksi.
 - **Sample data**: muat / hapus data contoh (data milikmu tidak ikut terhapus).
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
 - Kartu panduan **install ke Home Screen** (hanya muncul di Safari iOS) & **pengingat backup** (jika >30 hari).
 
-### 9. PWA & offline
+### 10. PWA & offline
 - Bisa di-install ke Home Screen iPhone, tampil fullscreen (standalone) dengan ikon & splash sendiri.
 - **Service worker** (Workbox): semua file aplikasi di-cache → dibuka tanpa internet.
 - Notifikasi **"A new version of Arus is ready · Update"** saat ada versi baru (cek tiap jam).
@@ -221,13 +236,14 @@ src/
 │   ├── summary/          # BalanceCard, AssetCard, TrendChart, CategoryDonut, StatGrid, PeriodPicker…
 │   ├── ui/               # Sheet, Keypad, SegmentedControl, TabBar, Toast, RollingNumber, Form…
 │   ├── LockScreen.tsx, PinPad.tsx, UpdatePrompt.tsx
-├── editors/              # TxForm, AccountForm, AssetForm, CategoryForm, ScanSheet, ChatSheet + context
+├── editors/              # TxForm, AccountForm, AssetForm, CategoryForm, ScanSheet, ChatSheet, Goal* + context
 ├── db/                   # skema Dexie, operasi (ops.ts), kategori default, data contoh
 ├── hooks/                # useAccounts, useBalances, useCategories, useSetting, cache live query
 └── lib/
     ├── receipt/          # parse.ts (total/tanggal/merchant), categorize.ts, parse.test.ts
     ├── chat/             # parse.ts: "kopi 22rb pake gopay" → transaksi (+ tes)
     ├── ocr.ts            # worker Tesseract + pra-proses gambar
+    ├── goals.ts          # progres goal, setoran per bulan, status (+ tes)
     ├── accounts.ts       # saldo per rekening, transfer, cocokkan rekening dari teks (+ tes)
     ├── stats.ts          # totals, tren, kategori, ringkasan kekayaan
     ├── period.ts         # rentang periode & periode sebelumnya

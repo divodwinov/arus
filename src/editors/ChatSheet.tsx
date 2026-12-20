@@ -8,7 +8,9 @@ import { AccountLogo } from '../components/ui/AccountLogo'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
-import { useAccounts, useCategories, useSetting } from '../hooks/data'
+import { useAccounts, useCategories, useGoals, useSetting } from '../hooks/data'
+import { useEditors } from './context'
+import type { Goal } from '../db/db'
 import { parseChat, splitChat, type ChatDraft } from '../lib/chat/parse'
 import { formatRp, formatTime } from '../lib/format'
 import { Ico, UNCATEGORIZED } from '../lib/icons'
@@ -45,6 +47,8 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
   const accounts = useAccounts()
   const assets = useLiveQuery(() => db.assets.toArray(), [], EMPTY_ASSETS)
   const lastAccountId = useSetting<number | null>('lastAccountId', null)
+  const goals = useGoals()
+  const { openGoalMoney } = useEditors()
   const [text, setText] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -52,11 +56,12 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
   const accMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const assetMap = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets])
+  const goalMap = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals])
 
   const send = (raw = text) => {
     const msg = raw.trim()
     if (!msg) return
-    const ctx = { categories, accounts, assets, now: new Date(), lastAccountId }
+    const ctx = { categories, accounts, assets, goals, now: new Date(), lastAccountId }
     const items = splitChat(msg).map((piece) => ({ key: ++seq, draft: parseChat(piece, ctx), status: 'pending' as Status }))
     setEntries((e) => [{ key: ++seq, text: msg, items }, ...e])
     setText('')
@@ -69,13 +74,14 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
   /** the transaction a draft would save */
   const toTx = (d: ChatDraft): Omit<Transaction, 'id'> => {
     const asset = d.assetId != null ? assetMap.get(d.assetId) : undefined
+    const goal = d.goalId != null ? goalMap.get(d.goalId) : undefined
     const from = d.accountId != null ? accMap.get(d.accountId) : undefined
     const to = d.toAccountId != null ? accMap.get(d.toAccountId) : undefined
     const merchant =
       d.type === 'transfer'
         ? `${from?.name ?? '?'} → ${to?.name ?? '?'}`
-        : asset
-          ? asset.name
+        : asset || goal
+          ? (asset ?? goal)!.name
           : d.title || (d.categoryId != null ? (catMap.get(d.categoryId)?.name ?? '') : '')
     return {
       amount: d.amount ?? 0,
@@ -83,7 +89,8 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
       date: d.date,
       merchant,
       note: d.type === 'transfer' || asset ? (d.title && d.title !== 'Top up' ? d.title : '') : '',
-      categoryId: d.type === 'transfer' ? null : d.categoryId,
+      goalId: goal ? goal.id : undefined,
+      categoryId: d.type === 'transfer' || goal ? null : d.categoryId,
       assetId: asset ? asset.id : undefined,
       accountId: d.accountId,
       toAccountId: d.type === 'transfer' ? d.toAccountId : undefined,
@@ -110,6 +117,8 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
   const edit = (entryKey: number, item: Item) => {
     const tx = toTx(item.draft)
     setItem(entryKey, item.key, { status: 'edited' })
+    const goal = item.draft.goalId != null ? goalMap.get(item.draft.goalId) : undefined
+    if (goal) return openGoalMoney({ goal, dir: item.draft.type === 'withdraw' ? 'withdraw' : 'invest', amount: tx.amount || undefined })
     onEdit({ ...tx, amount: tx.amount || undefined })
   }
 
@@ -164,7 +173,7 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
               <Ico icon={MagicStar} size={20} color="var(--accent-ink)" className="mt-0.5 shrink-0" />
               <p className="text-[13px] leading-relaxed text-ink-2">
                 Type it like a chat message. Arus fills in the amount, category, account and date, then asks you to confirm. Works offline,
-                in Indonesian or English: <span className="text-ink">rb, jt, goceng · kemarin, tgl 15 · pake / dari / ke &lt;account&gt;</span>.
+                in Indonesian or English: <span className="text-ink">rb, jt, goceng · kemarin, tgl 15 · pake / dari / ke &lt;account&gt; · nabung 500rb buat &lt;goal&gt;</span>.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -202,6 +211,7 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
                     from={item.draft.accountId != null ? accMap.get(item.draft.accountId) : undefined}
                     to={item.draft.toAccountId != null ? accMap.get(item.draft.toAccountId) : undefined}
                     asset={item.draft.assetId != null ? assetMap.get(item.draft.assetId) : undefined}
+                    goal={item.draft.goalId != null ? goalMap.get(item.draft.goalId) : undefined}
                     onSave={() => void save(e.key, item)}
                     onEdit={() => edit(e.key, item)}
                     onUndo={() => void undo(e.key, item)}
@@ -244,6 +254,7 @@ function ConfirmCard({
   from,
   to,
   asset,
+  goal,
   onSave,
   onEdit,
   onUndo,
@@ -255,13 +266,14 @@ function ConfirmCard({
   from?: Parameters<typeof AccountLogo>[0]['account']
   to?: Parameters<typeof AccountLogo>[0]['account']
   asset?: Asset
+  goal?: Goal
   onSave: () => void
   onEdit: () => void
   onUndo: () => void
 }) {
   const d = item.draft
   const transfer = d.type === 'transfer'
-  const cat = transfer ? { name: 'Transfer', icon: 'ArrowSwapHorizontal', color: '#22B5C9' } : (category ?? UNCATEGORIZED)
+  const cat = transfer ? { name: 'Transfer', icon: 'ArrowSwapHorizontal', color: '#22B5C9' } : goal ? goal : (category ?? UNCATEGORIZED)
   const tone = d.type === 'income' || d.type === 'withdraw' ? 'text-income-ink' : transfer || d.type === 'invest' ? 'text-accent-ink' : 'text-ink'
   const sign = d.type === 'income' || d.type === 'withdraw' ? '+' : d.type === 'expense' ? '−' : ''
   const when = `${d.dateLabel ?? 'Today'} · ${formatTime(d.date)}`
@@ -288,7 +300,7 @@ function ConfirmCard({
           <p className="truncate text-[15px] font-semibold text-ink">{transfer ? `${from?.name ?? '?'} → ${to?.name ?? '?'}` : tx.merchant || cat.name}</p>
           <p className="truncate text-[12px] text-ink-3">
             {TYPE_LABEL[d.type]}
-            {asset ? ` · ${asset.name}` : !transfer ? ` · ${cat.name}` : ''}
+            {goal ? ' · Savings goal' : asset ? ` · ${asset.name}` : !transfer ? ` · ${cat.name}` : ''}
           </p>
         </div>
         <p className={`num shrink-0 text-[17px] font-bold ${tone} ${d.amount ? '' : 'opacity-40'}`}>
@@ -322,7 +334,7 @@ function ConfirmCard({
         </div>
       </dl>
 
-      {(d.missing.length > 0 || (!transfer && !asset && d.categoryId === null)) && (
+      {(d.missing.length > 0 || (!transfer && !asset && !goal && d.categoryId === null)) && (
         <p className="mt-2.5 flex items-start gap-1.5 rounded-[10px] bg-[#F2A20C1A] px-2.5 py-2 text-[12px] leading-snug text-ink-2">
           <Ico icon={Warning2} size={15} color="#D98E04" className="mt-px shrink-0" />
           {d.missing.length > 0

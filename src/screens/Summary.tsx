@@ -10,11 +10,12 @@ import { QuickActions, type QuickAction } from '../components/summary/QuickActio
 import { StatGrid } from '../components/summary/StatGrid'
 import { TrendChart } from '../components/summary/TrendChart'
 import { ChatBar } from '../components/ChatBar'
+import { GoalsCard } from '../components/GoalRow'
 import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
-import { useAccounts, useBalances, useCachedLiveQuery, useCategories } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved } from '../hooks/data'
 import { formatDayHeading } from '../lib/format'
 import { Ico } from '../lib/icons'
 import { DEFAULT_SPEC, previousRange, resolvePeriod, type PeriodSpec } from '../lib/period'
@@ -65,7 +66,8 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   }, [txs, period, prev])
 
   const slices = useMemo(() => byCategory(data.curr, donutType, categories), [data.curr, donutType, categories])
-  const assetSum = useMemo(() => assetSummary(assets, categories, cash), [assets, categories, cash])
+  const goalsSaved = useGoalsSaved()
+  const assetSum = useMemo(() => assetSummary(assets, categories, cash, goalsSaved), [assets, categories, cash, goalsSaved])
 
   const onQuick = (a: QuickAction) => {
     if (a === 'manual') openTx()
@@ -97,6 +99,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
         <ChatBar />
         <QuickActions onAction={onQuick} />
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
+        <GoalsCard onSeeAll={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
         <CategoryDonut type={donutType} onTypeChange={setDonutType} slices={slices} />
         <StatGrid

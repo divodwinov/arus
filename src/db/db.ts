@@ -6,6 +6,7 @@ import { LEGACY_NAME_MAP } from './defaults'
  * expense = pengeluaran, income = pemasukan,
  * invest = setor ke aset (bukan pengeluaran), withdraw = tarik dari aset ke kas,
  * transfer = pindah uang antar rekening (bukan pemasukan/pengeluaran).
+ * Savings goals reuse invest (deposit into the goal) and withdraw (take money back out), with goalId set.
  */
 export type TxType = 'expense' | 'income' | 'invest' | 'withdraw' | 'transfer'
 export type AccountKind = 'bank' | 'ewallet' | 'cash'
@@ -35,6 +36,8 @@ export interface Transaction {
   categoryId: number | null
   /** hanya untuk invest/withdraw */
   assetId?: number | null
+  /** only for invest/withdraw into a savings goal (then assetId is empty) */
+  goalId?: number | null
   /**
    * Rekening/e-wallet: sumber dana (expense, invest, transfer) atau tujuan (income, withdraw).
    * Kosong = "belum masuk rekening".
@@ -82,6 +85,22 @@ export interface Account {
   sample?: 0 | 1
 }
 
+/** A savings goal: money set aside from your accounts until it reaches `target`. */
+export interface Goal {
+  id: number
+  name: string
+  icon: string
+  color: string
+  target: number
+  /** last day of the month to reach it (epoch ms); null = no deadline */
+  deadline: number | null
+  /** already saved before tracking it in Arus */
+  startAmount: number
+  order: number
+  createdAt: number
+  sample?: 0 | 1
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -93,6 +112,7 @@ export class ArusDB extends Dexie {
   assets!: EntityTable<Asset, 'id'>
   settings!: EntityTable<Setting, 'key'>
   accounts!: EntityTable<Account, 'id'>
+  goals!: EntityTable<Goal, 'id'>
 
   constructor() {
     super('arus')
@@ -146,6 +166,16 @@ export class ArusDB extends Dexie {
         const samples = await tx.table('transactions').where('sample').equals(1).delete()
         await tx.table('assets').where('sample').equals(1).delete()
         if (samples) await tx.table('settings').put({ key: 'rebuildSamples', value: true })
+      })
+    // v5: savings goals
+    this.version(5)
+      .stores({
+        transactions: '++id, date, type, categoryId, assetId, goalId, accountId, toAccountId, merchant, sample',
+        goals: '++id, order, sample',
+      })
+      .upgrade(async (tx) => {
+        // add the sample goals (only if sample data is still there)
+        if (await tx.table('transactions').where('sample').equals(1).count()) await tx.table('settings').put({ key: 'addSampleGoals', value: true })
       })
   }
 }

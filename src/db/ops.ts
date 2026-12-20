@@ -1,4 +1,4 @@
-import { db, type Account, type Asset, type Category, type Transaction } from './db'
+import { db, type Account, type Asset, type Category, type Goal, type Transaction } from './db'
 
 /** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
 function assetDelta(t: Pick<Transaction, 'type' | 'amount'>): number {
@@ -29,7 +29,11 @@ export function saveTransaction(input: TxInput): Promise<number> {
       if (old) await applyToAsset(old.assetId, -assetDelta(old))
     }
     const row = { ...input }
-    if (row.type !== 'invest' && row.type !== 'withdraw') row.assetId = undefined
+    if (row.type !== 'invest' && row.type !== 'withdraw') {
+      row.assetId = undefined
+      row.goalId = undefined
+    }
+    if (row.goalId != null) row.assetId = undefined
     if (row.type !== 'transfer') row.toAccountId = undefined
     else row.categoryId = null
     const id = (await db.transactions.put(row as Transaction)) as number
@@ -118,6 +122,24 @@ export function assignUnlinked(accountId: number): Promise<number> {
         t.accountId = accountId
       }),
   )
+}
+
+export async function saveGoal(input: Omit<Goal, 'id' | 'order' | 'createdAt'> & { id?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.goals.update(input.id, input)
+    return input.id
+  }
+  const all = await db.goals.toArray()
+  const order = all.reduce((m, g) => Math.max(m, g.order), -1) + 1
+  return (await db.goals.add({ ...input, order, createdAt: Date.now() } as Goal)) as number
+}
+
+/** Delete a goal and its deposits/withdrawals, so the money goes back to the accounts it came from. */
+export function deleteGoal(id: number) {
+  return db.transaction('rw', db.goals, db.transactions, async () => {
+    await db.transactions.where('goalId').equals(id).delete()
+    await db.goals.delete(id)
+  })
 }
 
 export function deleteAllTransactions() {

@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect } from 'react'
-import { db, type Account, type Category } from '../db/db'
+import { createContext, useContext, useEffect, useMemo } from 'react'
+import { db, type Account, type Category, type Goal, type Transaction } from '../db/db'
 import { computeBalances, type Balances } from '../lib/accounts'
+import { goalSaved } from '../lib/goals'
 
 const EMPTY: Category[] = []
 
@@ -50,6 +51,30 @@ export function useBalances(): Balances {
 export function useCashBalance(): number {
   return useBalances().total
 }
+
+const EMPTY_GOALS: Goal[] = []
+const EMPTY_TXS: Transaction[] = []
+
+/** Savings goals, in the user's order. */
+export function useGoals(): Goal[] {
+  return useCachedLiveQuery('goals', () => db.goals.orderBy('order').toArray(), [], EMPTY_GOALS)
+}
+
+/** Every deposit into / withdrawal from a savings goal. */
+export function useGoalTxs(): Transaction[] {
+  return useCachedLiveQuery('goal-txs', () => db.transactions.where('goalId').aboveOrEqual(0).toArray(), [], EMPTY_TXS)
+}
+
+/** Total money kept in savings goals. */
+export function useGoalsSaved(): number {
+  const goals = useGoals()
+  const txs = useGoalTxs()
+  return useMemo(() => goals.reduce((n, g) => n + goalSaved(g, txs), 0), [goals, txs])
+}
+
+/** Goals by id, for transaction rows (provided once by the editor provider). */
+export const GoalMapCtx = createContext<Map<number, Goal>>(new Map())
+export const useGoalMap = () => useContext(GoalMapCtx)
 
 export function useCategoryMap(): Map<number, Category> {
   const cats = useCategories()

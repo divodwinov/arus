@@ -1,4 +1,5 @@
-import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Transaction, type TxType } from './db'
+import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Goal, type Transaction, type TxType } from './db'
+import { endOfMonth } from '../lib/goals'
 import { DEFAULT_ASSET, defaultCategories } from './defaults'
 
 /** RNG deterministik supaya data contoh selalu sama. */
@@ -177,6 +178,57 @@ function buildSampleAccounts(now = Date.now()): Omit<Account, 'id'>[] {
   return ACCOUNTS.map(([name, kind, color, openingBalance], order) => ({ name, kind, color, openingBalance, order, createdAt: now, sample: 1 }))
 }
 
+/** name, icon, color, target, deadline (months from now, null = none), start amount, monthly deposit, from account */
+const GOALS: [string, string, string, number, number | null, number, number, string][] = [
+  ['Trip to Japan', 'Airplane', '#4CC9F0', 25_000_000, 11, 4_000_000, 1_500_000, 'Jago'],
+  ['New laptop', 'Monitor', '#A78BFA', 15_000_000, 5, 2_000_000, 1_000_000, 'BCA'],
+  ['Wedding', 'Heart', '#F472B6', 60_000_000, null, 10_000_000, 500_000, 'Jago'],
+]
+
+/** Sample goals, each with a deposit on the 26th of the last three months. */
+async function insertSampleGoals(accountIdByName: Map<string, number>, now = new Date()) {
+  const existing = await db.goals.toArray()
+  const order0 = existing.reduce((m, g) => Math.max(m, g.order + 1), 0)
+  for (const [i, [name, icon, color, target, months, startAmount, monthly, from]] of GOALS.entries()) {
+    if (existing.some((g) => g.name.toLowerCase() === name.toLowerCase())) continue
+    const createdAt = new Date(now.getFullYear(), now.getMonth() - 3, 20).getTime()
+    const goal: Omit<Goal, 'id'> = {
+      name,
+      icon,
+      color,
+      target,
+      deadline: months == null ? null : endOfMonth(new Date(now.getFullYear(), now.getMonth() + months, 1)),
+      startAmount,
+      order: order0 + i,
+      createdAt,
+      sample: 1,
+    }
+    const goalId = (await db.goals.add(goal as Goal)) as number
+    const txs: Omit<Transaction, 'id'>[] = []
+    for (let m = 3; m >= 1; m--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - m, 26, 9, 15 + i).getTime()
+      txs.push({
+        amount: monthly,
+        type: 'invest',
+        date,
+        merchant: name,
+        note: '',
+        categoryId: null,
+        goalId,
+        accountId: accountIdByName.get(from) ?? null,
+        source: 'manual',
+        createdAt: date,
+        sample: 1,
+      })
+    }
+    await db.transactions.bulkAdd(txs as Transaction[])
+  }
+}
+
+async function accountIdsByName() {
+  return new Map((await db.accounts.toArray()).map((a) => [a.name, a.id]))
+}
+
 async function insertSamples() {
   const cats = await categoryMap()
   // reuse an account with the same name if the user already has one
@@ -192,11 +244,12 @@ async function insertSamples() {
   const assets = await db.assets.where('sample').equals(1).toArray()
   const assetIds = new Map(assets.map((a) => [a.name, a.id]))
   await db.transactions.bulkAdd(buildSampleTransactions(cats, assetIds, accountIds))
+  await insertSampleGoals(accountIds)
 }
 
 /** Dipanggil sekali saat aplikasi dibuka. */
 export async function initDatabase() {
-  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings, db.accounts], async () => {
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings, db.accounts, db.goals], async () => {
     if ((await db.categories.count()) === 0) {
       await db.categories.bulkAdd(defaultCategories())
     } else if ((await db.categories.where('type').equals('asset').count()) === 0) {
@@ -210,20 +263,31 @@ export async function initDatabase() {
     } else if (await getSetting('rebuildSamples', false)) {
       // after an upgrade that changed the sample data's shape
       await insertSamples()
+    } else if (await getSetting('addSampleGoals', false)) {
+      // v5 added savings goals to the sample data
+      await insertSampleGoals(await accountIdsByName())
     }
     await db.settings.delete('rebuildSamples')
+    await db.settings.delete('addSampleGoals')
   })
 }
 
 export async function loadSampleData() {
   await clearSampleData()
-  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.accounts], insertSamples)
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.accounts, db.goals], insertSamples)
 }
 
 export async function clearSampleData(): Promise<number> {
-  return db.transaction('rw', [db.transactions, db.assets, db.accounts], async () => {
+  return db.transaction('rw', [db.transactions, db.assets, db.accounts, db.goals], async () => {
     const n = await db.transactions.where('sample').equals(1).delete()
     await db.assets.where('sample').equals(1).delete()
+    // sample goals you've deposited into yourself stay (as yours); the rest go
+    const ownGoals = new Set<number>()
+    await db.transactions.where('goalId').aboveOrEqual(0).each((t) => ownGoals.add(t.goalId!))
+    for (const g of await db.goals.where('sample').equals(1).toArray()) {
+      if (ownGoals.has(g.id)) await db.goals.update(g.id, { sample: 0, startAmount: 0 })
+      else await db.goals.delete(g.id)
+    }
     // sample accounts the user has started using become their own; the rest go
     const used = new Set<number>()
     await db.transactions.each((t) => {
