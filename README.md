@@ -1,0 +1,235 @@
+<div align="center">
+
+<img src="public/pwa-192x192.png" width="88" alt="Arus logo" />
+
+# Arus — Personal Finance
+
+**Catat pengeluaran, pemasukan, dan aset. Scan struk langsung di HP. Datamu tidak pernah keluar dari perangkat.**
+
+PWA untuk iPhone (Safari → *Add to Home Screen*) · offline · tanpa akun · tanpa server
+
+🔗 **Live:** <https://arus-keuangan.pages.dev>
+
+</div>
+
+---
+
+## 🎬 Demo
+
+<p align="center">
+  <img src="docs/demo.gif" width="280" alt="Demo pemakaian Arus" />
+</p>
+
+<p align="center">
+  ▶️ <a href="docs/demo.mp4"><b>Tonton versi MP4 (60 detik, kualitas lebih tajam)</b></a>
+</p>
+
+Isi demo: angka saldo "rolling" saat pindah tab → scroll dashboard (grafik, kategori, statistik) → pilih periode →
+tambah pengeluaran manual pakai keypad → **scan struk (OCR di HP)** sampai form terisi otomatis → cari transaksi →
+buka aset → kategori → ganti ke **Dark mode**.
+
+> Semua angka di demo & screenshot adalah **data contoh** bawaan aplikasi.
+
+---
+
+## 📱 Tampilan
+
+| | Summary | Grafik | Activity | Assets | Categories | Settings | Tambah transaksi |
+|---|---|---|---|---|---|---|---|
+| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> |
+| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> |
+
+---
+
+## ✨ Fitur
+
+### 1. Summary (dashboard)
+- **Net balance** periode berjalan (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
+- Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
+- **Saved & invested**: total setoran investasi periode ini + persentase dari pemasukan.
+- **Quick actions**: *Receipt* (foto struk), *Screenshot* (bukti transfer/e-wallet), *Manual*.
+- **Total assets · as of today**: nilai semua aset (termasuk saldo cash otomatis), untung/rugi vs modal,
+  bar komposisi per jenis aset.
+- **Cumulative trend**: grafik area pemasukan vs pengeluaran kumulatif per hari
+  (otomatis jadi grafik batang per bulan bila rentangnya lebih dari 62 hari), tooltip kaca saat disentuh.
+- **By category**: donut Out/In, tap irisan untuk melihat nilainya, top 5 kategori + *See all*.
+- **Statistik**: rata-rata belanja per hari, jumlah transaksi, pengeluaran terbesar, savings rate + penilaian.
+- **Recent**: 5 transaksi terakhir + *See all*.
+- **Pemilih periode**: default *bulan ini s.d. hari ini*; tab **Quick** (Today, Last 7/30 days, Last month,
+  Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
+
+### 2. Activity
+- Semua transaksi dikelompokkan per hari dengan total bersih harian.
+- **Pencarian** (merchant, catatan, kategori, atau nominal) + filter **All / Expenses / Income / Investments**.
+- **Swipe kiri untuk hapus** dengan tombol yang melebar mengikuti jari + **Undo** di toast.
+- Tap transaksi untuk edit; *Show more* per 40 item agar tetap ringan.
+
+### 3. Tambah / edit transaksi
+- Tipe **Expense / Income / Invest** (Invest punya sub-pilihan **Deposit / Withdraw**).
+- **Keypad besar** khusus angka (termasuk `000`), nominal tampil besar dengan pemisah ribuan.
+- Chip kategori (atau chip aset untuk Invest) + tombol **New** untuk membuat kategori/aset tanpa keluar form.
+- Merchant/sumber, tanggal, jam, catatan, **lampiran foto** (dikompresi otomatis).
+- Pratinjau Invest: "nilai aset → nilai baru".
+- Hapus dengan konfirmasi dua kali tap + Undo.
+
+### 4. Scan struk & screenshot (OCR di perangkat)
+- Ambil foto struk (kamera) atau pilih screenshot (GoPay, OVO, DANA, m-banking, dll).
+- OCR **Tesseract.js** bahasa **Indonesia + Inggris**, berjalan **100% di HP**; gambar tidak di-upload.
+- Pra-proses gambar: skala, grayscale, contrast stretch, **auto-invert untuk screenshot dark mode**.
+- Parser pintar:
+  - **Total**: membedakan `TOTAL / GRAND TOTAL / TOTAL BAYAR` dari `Subtotal`, `Tunai`, `Kembali`, `PPN`, `PB1`,
+    `Diskon`, `Total item`, dll.; membaca label & angka yang terpisah baris.
+  - **Tanggal & jam**: format angka & nama bulan (ID/EN), menolak tanggal masa depan / terlalu lama.
+  - **Merchant**: daftar merchant terkenal, label "Pembayaran ke / Merchant", atau baris teratas yang bermakna.
+  - **Jenis**: deteksi pemasukan (mis. "transfer masuk", "diterima dari").
+  - **Kategori otomatis** dari kata kunci tiap kategori (bisa diedit).
+- Form terisi otomatis dengan banner *Filled from receipt*, info field yang tidak ditemukan, dan teks hasil scan.
+- Opsi **Auto-save after scan** (langsung tersimpan + toast *Edit*). Scan bisa dibatalkan kapan saja.
+- Data OCR (±8 MB) diunduh sekali lalu di-cache → scan berikutnya **jalan offline**.
+
+### 5. Assets & investasi
+- Aset per jenis: Savings, Time Deposits, Gold, Stocks, Mutual Funds, Crypto, Bonds & SBN, Property, Other
+  (jenis bisa ditambah sendiri).
+- **Model terhubung**: setoran ke aset = transaksi *Invest → Deposit* (cash berkurang, nilai & modal aset bertambah);
+  penarikan = *Withdraw*.
+- **Cash balance (AUTO)** dihitung otomatis: pemasukan − pengeluaran − setoran + penarikan.
+- Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
+- Total aset, total modal, gain/loss keseluruhan.
+
+### 6. Categories
+- Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
+- **Drag untuk mengurutkan** (urutan tersimpan).
+- Edit nama, warna (12 warna + pemilih warna bebas), ikon (grid Iconsax), dan **kata kunci** untuk auto-kategori scan.
+- Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
+
+### 7. Settings
+- **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
+- **Scanning**: Auto-save after scan.
+- **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
+- **Data**: **Backup JSON** (termasuk foto), **Restore**, **Export CSV** (siap dibuka di Excel/Sheets),
+  hapus semua transaksi.
+- **Sample data**: muat / hapus data contoh (data milikmu tidak ikut terhapus).
+- **About**: versi, status terpasang (Installed), status penyimpanan persisten.
+- Kartu panduan **install ke Home Screen** (hanya muncul di Safari iOS) & **pengingat backup** (jika >30 hari).
+
+### 8. PWA & offline
+- Bisa di-install ke Home Screen iPhone, tampil fullscreen (standalone) dengan ikon & splash sendiri.
+- **Service worker** (Workbox): semua file aplikasi di-cache → dibuka tanpa internet.
+- Notifikasi **"A new version of Arus is ready · Update"** saat ada versi baru (cek tiap jam).
+- Meminta **persistent storage** agar data tidak dibersihkan browser.
+
+---
+
+## 🎨 UI / UX
+
+| Aspek | Detail |
+|---|---|
+| **Gaya visual** | Palet **"Lagoon"**: teal & cyan, koral untuk pengeluaran, hijau untuk pemasukan. |
+| **Light mode** | Latar **gradien sutra putih** (lipatan kain halus), kartu **kaca bening** (frosted glass) dengan sheen. |
+| **Dark mode** | Latar **sutra teal gelap**, kartu kaca gelap transparan bergaris tipis, aksen pill cyan dengan teks gelap — terinspirasi dashboard CRM "glass". |
+| **Tipografi** | **Poppins** 400–700, angka **tabular** (lebar digit sama, tidak "goyang"). |
+| **Ikon** | **Iconsax** varian Bulk/Linear (tab aktif Bulk). |
+| **Angka rolling** | Setiap angka utama berputar ke atas digit-per-digit seperti slot/kode saat layar dibuka, dan hanya digit yang berubah yang berputar saat nilainya berubah. |
+| **Gerak** | Spring ala iOS (framer-motion): pill tab & segmented control meluncur, sheet bawah bisa di-*drag* untuk menutup, kartu hero dengan cahaya yang "mengalir" pelan. |
+| **Interaksi** | Swipe-to-delete + Undo, keypad angka khusus, chip kategori, toast dengan aksi, dua kali tap untuk hapus. |
+| **Navigasi** | Tab bar kaca melayang: Summary · Activity · Assets · Categories · Settings; tombol **+** di setiap layar. |
+| **Ergonomi iPhone** | Safe-area (notch & home indicator), target sentuh ≥ 44 pt. |
+| **Aksesibilitas** | Hormati **Reduce Motion**, informasi tidak hanya lewat warna (▲▼, label In/Out), teks alternatif untuk pembaca layar, kontras teks dijaga di kedua tema. |
+| **Preview desktop** | Dibuka di laptop, aplikasi tampil di dalam **bingkai iPhone** (iframe 393×852) supaya mudah dicoba. |
+
+---
+
+## 🔒 Privasi & data
+
+- Tidak ada akun, tidak ada server, tidak ada analytics. Hosting hanya menyajikan file aplikasi (HTML/JS/ikon).
+- Semua data disimpan di **IndexedDB** di perangkat (via Dexie). Orang lain yang membuka link hanya melihat
+  aplikasi kosong miliknya sendiri.
+- Karena data hanya ada di HP, **rutin Backup** (Settings → Data) dan simpan file-nya di iCloud Drive/Files.
+  Menghapus aplikasi dari Home Screen ikut menghapus datanya.
+- PIN adalah layar privasi (hash bersalt), bukan enkripsi database.
+
+---
+
+## 🧱 Tech stack
+
+| Bagian | Teknologi |
+|---|---|
+| UI | React 19, TypeScript, Vite 8 |
+| Styling | Tailwind CSS 4 + CSS variables (token tema light/dark) |
+| Animasi | framer-motion |
+| Data | Dexie 4 (IndexedDB) + `useLiveQuery` |
+| Grafik | Recharts 3 |
+| OCR | Tesseract.js 7 (`ind` + `eng`), di-host sendiri di `/tesseract` |
+| PWA | vite-plugin-pwa (Workbox, `generateSW`), @vite-pwa/assets-generator |
+| Ikon & font | iconsax-react, @fontsource/poppins |
+| Test | Vitest (42 tes parser struk) |
+| Hosting | Cloudflare Pages |
+
+---
+
+## 🗂️ Struktur folder
+
+```
+src/
+├── main.tsx              # bootstrap: tema, font, DB, bingkai HP di desktop
+├── App.tsx               # tab, transisi layar, lock screen, update prompt
+├── index.css             # token tema (light/dark), surface kaca, sutra, hero
+├── PhoneFrame.tsx        # bingkai iPhone untuk preview di laptop
+├── screens/              # Summary, Activity, Assets, Categories, Settings
+├── components/
+│   ├── summary/          # BalanceCard, AssetCard, TrendChart, CategoryDonut, StatGrid, PeriodPicker…
+│   ├── ui/               # Sheet, Keypad, SegmentedControl, TabBar, Toast, RollingNumber, Form…
+│   ├── LockScreen.tsx, PinPad.tsx, UpdatePrompt.tsx
+├── editors/              # TxForm, AssetForm, CategoryForm, ScanSheet + context
+├── db/                   # skema Dexie, operasi (ops.ts), kategori default, data contoh
+├── hooks/                # useCategories, useCashBalance, useSetting, cache live query
+└── lib/
+    ├── receipt/          # parse.ts (total/tanggal/merchant), categorize.ts, parse.test.ts
+    ├── ocr.ts            # worker Tesseract + pra-proses gambar
+    ├── stats.ts          # totals, tren, kategori, ringkasan aset
+    ├── period.ts         # rentang periode & periode sebelumnya
+    ├── backup.ts         # backup/restore JSON & export CSV
+    ├── theme.ts          # System/Light/Dark
+    └── pin.ts, files.ts, format.ts, icons.ts, motion.ts
+docs/                     # demo.gif, demo.mp4, screenshots
+DEPLOY.md                 # panduan hosting & install di iPhone
+```
+
+---
+
+## 🚀 Menjalankan
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (juga bisa dibuka dari HP di Wi-Fi yang sama)
+npm test           # tes parser struk
+npm run build      # hasil di dist/
+npm run preview    # coba hasil build + service worker di http://localhost:4173
+npm run icons      # buat ulang ikon PWA dari public/logo.svg
+```
+
+Data OCR (`public/tesseract`) disalin otomatis dari `node_modules` saat `dev`/`build`.
+
+### Deploy
+
+Lihat **[DEPLOY.md](DEPLOY.md)** (Cloudflare Pages / Vercel). Ringkasnya:
+
+```powershell
+npm run build
+npx wrangler@4 pages deploy dist --project-name arus-keuangan --branch main
+```
+
+### Pasang di iPhone
+
+1. Buka <https://arus-keuangan.pages.dev> di **Safari**.
+2. **Share** → **Add to Home Screen** → **Add**.
+3. Buka dari ikon di Home Screen, lalu lakukan satu kali scan selagi online agar OCR siap dipakai offline.
+4. Settings → **Remove sample data** untuk mulai dengan data sendiri.
+
+---
+
+## ⚠️ Batasan
+
+- Data tidak tersinkron antar perangkat (sengaja: lokal saja). Pindah HP = Backup → Restore.
+- Akurasi OCR bergantung pada kualitas foto; selalu cek hasil sebelum menyimpan (kecuali Auto-save aktif).
+- iOS bisa menghapus data situs web yang lama tidak dibuka bila **tidak** di-install ke Home Screen — selalu pakai versi yang di-install.

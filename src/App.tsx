@@ -1,0 +1,48 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { LockScreen } from './components/LockScreen'
+import { UpdatePrompt } from './components/UpdatePrompt'
+import { TabBar, type TabKey } from './components/ui/TabBar'
+import { ToastProvider } from './components/ui/Toast'
+import { EditorProvider } from './editors/Editors'
+import { Activity } from './screens/Activity'
+import { Assets } from './screens/Assets'
+import { Categories } from './screens/Categories'
+import { Settings } from './screens/Settings'
+import { Summary } from './screens/Summary'
+
+export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
+  const [tab, setTab] = useState<TabKey>('summary')
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [tab])
+
+  return (
+    <ToastProvider>
+      <EditorProvider>
+        <div className="wash" aria-hidden />
+        <main className="pt-safe px-safe pb-tabbar mx-auto max-w-[560px]">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+            >
+              {tab === 'summary' && <Summary onSeeAll={() => setTab('transactions')} onOpenAssets={() => setTab('assets')} />}
+              {tab === 'transactions' && <Activity />}
+              {tab === 'assets' && <Assets />}
+              {tab === 'categories' && <Categories />}
+              {tab === 'settings' && <Settings />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+        <TabBar value={tab} onChange={setTab} />
+      </EditorProvider>
+      <LockScreen initiallyLocked={initiallyLocked} />
+      {!import.meta.env.DEV && <UpdatePrompt />}
+    </ToastProvider>
+  )
+}

@@ -1,0 +1,119 @@
+import Dexie, { type EntityTable } from 'dexie'
+import { LEGACY_ICON_MAP } from '../lib/icons'
+import { LEGACY_NAME_MAP } from './defaults'
+
+/**
+ * expense = pengeluaran, income = pemasukan,
+ * invest = setor ke aset (bukan pengeluaran), withdraw = tarik dari aset ke kas.
+ */
+export type TxType = 'expense' | 'income' | 'invest' | 'withdraw'
+export type CategoryKind = 'expense' | 'income' | 'asset'
+export type TxSource = 'manual' | 'camera' | 'photo'
+
+export interface Category {
+  id: number
+  name: string
+  /** nama ikon iconsax, lihat lib/icons.tsx */
+  icon: string
+  color: string
+  type: CategoryKind
+  order: number
+  keywords: string[]
+}
+
+export interface Transaction {
+  id: number
+  amount: number
+  type: TxType
+  /** waktu transaksi (epoch ms) */
+  date: number
+  merchant: string
+  note: string
+  /** kategori pengeluaran/pemasukan; untuk invest/withdraw = kategori aset */
+  categoryId: number | null
+  /** hanya untuk invest/withdraw */
+  assetId?: number | null
+  /** foto bukti, JPEG terkompres maks 1400px */
+  photo?: Blob
+  ocrText?: string
+  source: TxSource
+  createdAt: number
+  /** 1 = data contoh (bisa dihapus dari Atur) */
+  sample?: 0 | 1
+}
+
+/** Satu pos aset: rekening tabungan, koin crypto, kode saham, dll. */
+export interface Asset {
+  id: number
+  name: string
+  /** kategori bertipe 'asset' (Tabungan, Saham, Crypto, ...) */
+  categoryId: number | null
+  /** nilai terkini (diperbarui manual atau otomatis lewat setor/tarik) */
+  value: number
+  /** modal bersih: total setor − total tarik */
+  invested: number
+  /** kapan nilai terakhir diperbarui */
+  updatedAt: number
+  note?: string
+  sample?: 0 | 1
+}
+
+export interface Setting {
+  key: string
+  value: unknown
+}
+
+export class ArusDB extends Dexie {
+  transactions!: EntityTable<Transaction, 'id'>
+  categories!: EntityTable<Category, 'id'>
+  assets!: EntityTable<Asset, 'id'>
+  settings!: EntityTable<Setting, 'key'>
+
+  constructor() {
+    super('arus')
+    this.version(1).stores({
+      transactions: '++id, date, type, categoryId, merchant, sample',
+      categories: '++id, type, order',
+      settings: 'key',
+    })
+    // v2: aset & investasi, ikon iconsax
+    this.version(2)
+      .stores({
+        transactions: '++id, date, type, categoryId, assetId, merchant, sample',
+        categories: '++id, type, order',
+        assets: '++id, categoryId, sample',
+        settings: 'key',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('categories').toCollection().modify((c: Category) => {
+          c.icon = LEGACY_ICON_MAP[c.icon] ?? c.icon
+          if (c.type === 'income' && c.name === 'Investasi') c.name = 'Hasil Investasi'
+        })
+        // data contoh lama dibuat ulang (kini termasuk aset) oleh initDatabase()
+        await tx.table('transactions').where('sample').equals(1).delete()
+        await tx.table('settings').delete('initialized')
+      })
+    // v3: English UI — rename built-in categories, rebuild sample data in English
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('categories').toCollection().modify((c: Category) => {
+          c.name = LEGACY_NAME_MAP[`${c.type}:${c.name}`] ?? c.name
+        })
+        await tx.table('transactions').where('sample').equals(1).delete()
+        await tx.table('assets').where('sample').equals(1).delete()
+        await tx.table('settings').delete('initialized')
+      })
+  }
+}
+
+export const db = new ArusDB()
+
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const row = await db.settings.get(key)
+  return row ? (row.value as T) : fallback
+}
+
+export function setSetting(key: string, value: unknown) {
+  return db.settings.put({ key, value })
+}

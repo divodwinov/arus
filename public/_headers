@@ -1,0 +1,23 @@
+# Cloudflare Pages headers (ignored by other hosts)
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: SAMEORIGIN
+
+# always check for a new version of the app shell
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/registerSW.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+  Content-Type: application/manifest+json
+
+# hashed files never change
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/tesseract/*
+  Cache-Control: public, max-age=2592000

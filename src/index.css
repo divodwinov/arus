@@ -1,0 +1,408 @@
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/poppins/700.css';
+@import 'tailwindcss';
+
+/* ---------- Tokens ----------
+ * "Lagoon": deep teal + cyan, coral for spending.
+ * Light = pale mist background with frosted white glass.
+ * Dark  = deep teal silk background with translucent dark glass (html.dark).
+ */
+:root {
+  --bg: #f4f7f8;
+  --card: #ffffff;
+  --card-2: rgba(10, 113, 130, 0.08); /* segmented track */
+  --tile: rgba(255, 255, 255, 0.7); /* tile inside a card */
+
+  --ink: #0c1f26;
+  --ink-2: rgba(12, 31, 38, 0.62);
+  --ink-3: rgba(12, 31, 38, 0.44);
+  --hairline: rgba(12, 31, 38, 0.08);
+
+  --income: #34d399;
+  --expense: #f2706b;
+  --accent: #22b5c9;
+  --sky: #4cc9f0;
+  --income-ink: #0f8f63;
+  --expense-ink: #d6453e;
+  --accent-ink: #0a7182;
+  --sky-ink: #1a86ad;
+  --on-accent: #ffffff; /* text on bg-accent-ink */
+  --accent-glow: rgba(10, 113, 130, 0.55);
+
+  /* clear glass: the white silk shows through */
+  --glass-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.48) 100%);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(12, 31, 38, 0.06), 0 14px 30px -18px rgba(30, 64, 76, 0.28);
+  --glass-sheen: rgba(255, 255, 255, 0.65);
+
+  --seg-active-bg: #ffffff;
+  --seg-active-shadow: 0 1px 2px rgba(12, 31, 38, 0.06), 0 2px 8px rgba(12, 31, 38, 0.06);
+  --tab-active-bg: rgba(34, 181, 201, 0.14);
+  --tab-active-ink: #0a7182;
+
+  --float-bg: rgba(255, 255, 255, 0.88);
+  --float-solid: #ffffff;
+  --float-border: rgba(12, 31, 38, 0.06);
+  --float-shadow: 0 1px 2px rgba(12, 31, 38, 0.04), 0 12px 32px -8px rgba(8, 50, 60, 0.18);
+  --fill-soft: rgba(12, 31, 38, 0.05);
+  --fill-softer: rgba(12, 31, 38, 0.03);
+  --scrim: rgba(6, 22, 28, 0.36);
+  --frame-desk: #e3eaec;
+
+  /* safe area — overridden inside the desktop phone frame */
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+  --sar: env(safe-area-inset-right);
+
+  color-scheme: light;
+}
+
+html.dark {
+  --bg: #071a21;
+  --card: rgba(255, 255, 255, 0.06);
+  --card-2: rgba(255, 255, 255, 0.07);
+  --tile: rgba(255, 255, 255, 0.06);
+
+  --ink: #eaf4f6;
+  --ink-2: rgba(234, 244, 246, 0.66);
+  --ink-3: rgba(234, 244, 246, 0.44);
+  --hairline: rgba(255, 255, 255, 0.08);
+
+  --income: #3ddc97;
+  --expense: #f2706b;
+  --accent: #7fd8e6;
+  --income-ink: #5be3a8;
+  --expense-ink: #ff8a84;
+  --accent-ink: #8ee3ef;
+  --sky-ink: #7cd6f5;
+  --on-accent: #052a31;
+  --accent-glow: rgba(127, 216, 230, 0.35);
+
+  --glass-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 36px -20px rgba(0, 0, 0, 0.6);
+  --glass-sheen: rgba(255, 255, 255, 0.06);
+
+  --seg-active-bg: rgba(255, 255, 255, 0.14);
+  --seg-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --tab-active-bg: #8ee3ef;
+  --tab-active-ink: #052a31;
+
+  --float-bg: rgba(12, 36, 44, 0.84);
+  --float-solid: #10303a;
+  --float-border: rgba(255, 255, 255, 0.1);
+  --float-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 16px 40px -10px rgba(0, 0, 0, 0.6);
+  --fill-soft: rgba(255, 255, 255, 0.07);
+  --fill-softer: rgba(255, 255, 255, 0.04);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --frame-desk: #050e12;
+
+  color-scheme: dark;
+}
+
+html.in-frame {
+  --sat: 0px;
+  --sab: 26px;
+}
+
+@theme inline {
+  --font-sans: 'Poppins', sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-accent: var(--accent);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-on-accent: var(--on-accent);
+  --color-tile: var(--tile);
+  --color-income-ink: var(--income-ink);
+  --color-expense-ink: var(--expense-ink);
+  --color-accent-ink: var(--accent-ink);
+  --color-fill-soft: var(--fill-soft);
+  --color-fill-softer: var(--fill-softer);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+}
+
+/* ---------- Dasar ---------- */
+html {
+  background: var(--bg);
+}
+html,
+body {
+  color: var(--ink);
+  font-family: 'Poppins', sans-serif;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* Semua elemen form ikut Poppins & minimal 16px agar Safari tidak auto-zoom */
+/* in @layer base so Tailwind utilities (text-*, etc.) can override */
+@layer base {
+  input,
+  textarea,
+  select,
+  button {
+    font-family: inherit;
+    color: inherit;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---------- Surfaces ---------- */
+/* Page background: soft "silk" folds (very faint in light, deep teal satin in dark) */
+.wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(75% 50% at 0% 0%, #ffffff 0%, transparent 62%),
+    radial-gradient(80% 55% at 100% 22%, rgba(206, 225, 230, 0.85) 0%, transparent 66%),
+    radial-gradient(85% 55% at 15% 100%, rgba(214, 231, 235, 0.9) 0%, transparent 70%),
+    linear-gradient(180deg, #f8fafb 0%, #edf2f4 100%);
+}
+/* white satin folds: bright crests + soft grey-teal troughs */
+.wash::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  filter: blur(24px);
+  background:
+    linear-gradient(
+      118deg,
+      transparent 8%,
+      rgba(255, 255, 255, 0.95) 18%,
+      rgba(190, 214, 221, 0.55) 27%,
+      transparent 37%,
+      transparent 46%,
+      rgba(255, 255, 255, 0.9) 55%,
+      rgba(186, 211, 218, 0.5) 64%,
+      transparent 73%,
+      rgba(255, 255, 255, 0.85) 83%,
+      transparent 93%
+    ),
+    linear-gradient(60deg, transparent 30%, rgba(120, 150, 160, 0.1) 45%, transparent 60%);
+}
+html.dark .wash {
+  background:
+    radial-gradient(85% 55% at 5% 0%, #1b4c59 0%, transparent 62%),
+    radial-gradient(70% 45% at 100% 30%, #12404c 0%, transparent 66%),
+    radial-gradient(80% 50% at 30% 100%, #0e3540 0%, transparent 70%),
+    linear-gradient(180deg, #0a222a 0%, #071a21 100%);
+}
+html.dark .wash::before {
+  filter: blur(22px);
+  background:
+    linear-gradient(
+      118deg,
+      transparent 12%,
+      rgba(150, 220, 232, 0.13) 22%,
+      transparent 31%,
+      transparent 44%,
+      rgba(150, 220, 232, 0.09) 54%,
+      transparent 63%,
+      transparent 74%,
+      rgba(150, 220, 232, 0.07) 83%,
+      transparent 92%
+    ),
+    linear-gradient(60deg, transparent 30%, rgba(0, 0, 0, 0.25) 45%, transparent 60%);
+}
+
+/* Card: frosted glass (white in light, translucent teal-black in dark) */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 20% 0%, var(--glass-sheen), transparent 60%);
+}
+
+/* Hero card — light: brighter clear glass; dark: deep teal silk with light-on-dark tokens */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 0.5px rgba(12, 31, 38, 0.06),
+    0 24px 44px -26px rgba(30, 70, 84, 0.38);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.hero::before {
+  /* satin folds */
+  content: '';
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(16px);
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(34, 181, 201, 0.09) 30%,
+    transparent 41%,
+    transparent 54%,
+    rgba(34, 181, 201, 0.06) 65%,
+    transparent 77%
+  );
+}
+.hero::after {
+  /* slow drifting light for a liquid feel */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 240px;
+  height: 240px;
+  top: -100px;
+  right: -70px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(34, 181, 201, 0.16), transparent 70%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate(-60px, 50px) scale(1.15);
+  }
+}
+html.dark .hero {
+  --ink: #eef7f8;
+  --ink-2: rgba(238, 247, 248, 0.68);
+  --ink-3: rgba(238, 247, 248, 0.46);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --tile: rgba(255, 255, 255, 0.07);
+  --card-2: rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(90% 70% at 0% 0%, rgba(84, 176, 196, 0.5), transparent 60%),
+    radial-gradient(80% 60% at 100% 100%, rgba(18, 96, 116, 0.7), transparent 65%),
+    linear-gradient(125deg, #0f3440 0%, #0a2630 48%, #134452 100%);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 44px -24px rgba(0, 0, 0, 0.7);
+}
+html.dark .hero::before {
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(170, 228, 238, 0.2) 30%,
+    transparent 41%,
+    transparent 54%,
+    rgba(170, 228, 238, 0.12) 65%,
+    transparent 77%
+  );
+}
+html.dark .hero::after {
+  background: radial-gradient(circle, rgba(127, 216, 230, 0.26), transparent 70%);
+}
+/* tile inside the hero, like the dashboard's inner cards */
+.hero-tile {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 0.5px rgba(12, 31, 38, 0.06), 0 6px 16px -12px rgba(30, 64, 76, 0.3);
+}
+html.dark .hero-tile {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Elemen melayang (tab bar, sheet, toast, tooltip): kaca putih + blur */
+.glass-strong {
+  background: var(--float-bg);
+  border: 0.5px solid var(--float-border);
+  box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* Safe area */
+.pt-safe {
+  padding-top: calc(var(--sat) + 14px);
+}
+.px-safe {
+  padding-left: calc(var(--sal) + 20px);
+  padding-right: calc(var(--sar) + 20px);
+}
+.pb-tabbar {
+  padding-bottom: calc(var(--sab) + 112px);
+}
+
+/* Recharts: paksa Poppins di semua teks grafik */
+.recharts-wrapper,
+.recharts-text,
+.recharts-legend-item-text,
+.recharts-tooltip-wrapper {
+  font-family: 'Poppins', sans-serif !important;
+}
+.recharts-cartesian-axis-tick-value {
+  fill: var(--ink-3);
+}
+.recharts-wrapper *:focus {
+  outline: none;
+}
+
+/* Sembunyikan app sampai Poppins termuat → tidak ada kilasan font sistem */
+html:not(.fonts-ready) #root {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Di bingkai HP: sembunyikan scrollbar laptop agar terasa seperti iPhone */
+html.in-frame {
+  scrollbar-width: none;
+}
+html.in-frame::-webkit-scrollbar {
+  display: none;
+}

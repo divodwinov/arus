@@ -1,0 +1,55 @@
+import { ArrowRight2 } from 'iconsax-react'
+import { formatPercent, formatRp, formatRpShort } from '../../lib/format'
+import { Ico } from '../../lib/icons'
+import type { AssetSummary } from '../../lib/stats'
+import { GlassCard } from '../ui/GlassCard'
+import { RollingNumber } from '../ui/RollingNumber'
+
+/** Total aset per hari ini + komposisi per jenis. */
+export function AssetCard({ summary, onOpen }: { summary: AssetSummary; onOpen: () => void }) {
+  const { value, gain, gainPct, groups } = summary
+  const up = gain >= 0
+  return (
+    <GlassCard>
+      <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-3 text-left">
+        <div className="min-w-0">
+          <p className="text-[14px] font-medium text-ink-2">Total assets · as of today</p>
+          <p className="num mt-1 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+            <RollingNumber text={formatRp(value)} />
+          </p>
+          {gainPct !== null && (
+            <p className={`num mt-0.5 text-[13px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
+              {up ? '+' : '−'}
+              {formatRpShort(Math.abs(gain))} ({up ? '+' : '−'}
+              {formatPercent(gainPct, 1)}) <span className="font-normal text-ink-3">vs cost</span>
+            </p>
+          )}
+        </div>
+        <span className="mt-0.5 flex min-h-11 shrink-0 items-center gap-0.5 text-[14px] font-medium text-accent-ink">
+          View
+          <Ico icon={ArrowRight2} size={16} variant="Linear" />
+        </span>
+      </button>
+
+      {groups.length > 0 && (
+        <>
+          {/* komposisi: segmen dengan celah 2px */}
+          <div className="mt-4 flex h-2.5 gap-[2px] overflow-hidden rounded-full">
+            {groups.map((g) => (
+              <span key={String(g.category.id)} style={{ width: `${g.pct}%`, background: g.category.color }} className="min-w-[3px]" />
+            ))}
+          </div>
+          <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2">
+            {groups.map((g) => (
+              <li key={String(g.category.id)} className="flex min-w-0 items-center gap-2 text-[13px]">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.category.color }} />
+                <span className="min-w-0 flex-1 truncate text-ink-2">{g.category.name}</span>
+                <span className="num shrink-0 font-medium text-ink">{formatPercent(g.pct)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </GlassCard>
+  )
+}

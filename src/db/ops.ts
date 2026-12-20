@@ -1,0 +1,93 @@
+import { db, type Asset, type Category, type Transaction } from './db'
+
+/** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
+function assetDelta(t: Pick<Transaction, 'type' | 'amount'>): number {
+  if (t.type === 'invest') return t.amount
+  if (t.type === 'withdraw') return -t.amount
+  return 0
+}
+
+async function applyToAsset(assetId: number | null | undefined, delta: number) {
+  if (!assetId || !delta) return
+  await db.assets
+    .where('id')
+    .equals(assetId)
+    .modify((a) => {
+      a.value += delta
+      a.invested += delta
+      a.updatedAt = Date.now()
+    })
+}
+
+export type TxInput = Omit<Transaction, 'id'> & { id?: number }
+
+/** Create or update a transaction; keeps linked asset values in sync. */
+export function saveTransaction(input: TxInput): Promise<number> {
+  return db.transaction('rw', db.transactions, db.assets, async () => {
+    if (input.id != null) {
+      const old = await db.transactions.get(input.id)
+      if (old) await applyToAsset(old.assetId, -assetDelta(old))
+    }
+    const row = { ...input }
+    if (row.type !== 'invest' && row.type !== 'withdraw') row.assetId = undefined
+    const id = (await db.transactions.put(row as Transaction)) as number
+    await applyToAsset(row.assetId, assetDelta(row))
+    return id
+  })
+}
+
+/** Delete a transaction and undo its effect on an asset. Returns the deleted row (for Undo). */
+export function deleteTransaction(id: number): Promise<Transaction | undefined> {
+  return db.transaction('rw', db.transactions, db.assets, async () => {
+    const old = await db.transactions.get(id)
+    if (!old) return undefined
+    await applyToAsset(old.assetId, -assetDelta(old))
+    await db.transactions.delete(id)
+    return old
+  })
+}
+
+export async function saveCategory(input: Omit<Category, 'id' | 'order'> & { id?: number; order?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.categories.update(input.id, input)
+    return input.id
+  }
+  const last = await db.categories.where('type').equals(input.type).toArray()
+  const order = last.reduce((m, c) => Math.max(m, c.order), -1) + 1
+  return (await db.categories.add({ ...input, order } as Category)) as number
+}
+
+/** Delete a category: its transactions and assets become "Uncategorized" and are kept. */
+export function deleteCategory(id: number) {
+  return db.transaction('rw', db.categories, db.transactions, db.assets, async () => {
+    await db.transactions.where('categoryId').equals(id).modify({ categoryId: null })
+    await db.assets.where('categoryId').equals(id).modify({ categoryId: null })
+    await db.categories.delete(id)
+  })
+}
+
+export function reorderCategories(ids: number[]) {
+  return db.transaction('rw', db.categories, async () => {
+    await Promise.all(ids.map((id, order) => db.categories.update(id, { order })))
+  })
+}
+
+export async function saveAsset(input: Omit<Asset, 'id'> & { id?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.assets.update(input.id, input)
+    return input.id
+  }
+  return (await db.assets.add(input as Asset)) as number
+}
+
+/** Delete an asset; its deposit/withdraw transactions are kept but unlinked. */
+export function deleteAsset(id: number) {
+  return db.transaction('rw', db.assets, db.transactions, async () => {
+    await db.transactions.where('assetId').equals(id).modify({ assetId: null })
+    await db.assets.delete(id)
+  })
+}
+
+export function deleteAllTransactions() {
+  return db.transactions.clear()
+}

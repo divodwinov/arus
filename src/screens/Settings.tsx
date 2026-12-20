@@ -1,0 +1,305 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import {
+  ArrowRight2, Data, DocumentDownload, DocumentUpload, ExportSquare, InfoCircle, Key, Lock1, Refresh2, ScanBarcode,
+  AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2,
+} from 'iconsax-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { db, setSetting } from '../db/db'
+import { deleteAllTransactions } from '../db/ops'
+import { clearSampleData, loadSampleData } from '../db/seed'
+import { PinPad } from '../components/PinPad'
+import { GlassCard } from '../components/ui/GlassCard'
+import { PillButton, Toggle } from '../components/ui/Form'
+import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
+import { useToast } from '../components/ui/Toast'
+import { useSetting } from '../hooks/data'
+import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backup'
+import { pickFile } from '../lib/files'
+import { Ico, type Icon } from '../lib/icons'
+import { hashPin } from '../lib/pin'
+import { useThemePref, type ThemePref } from '../lib/theme'
+import { SegmentedControl } from '../components/ui/SegmentedControl'
+
+const DAY = 86_400_000
+const isStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+type Confirm = null | 'samples' | 'deleteAll' | { restore: Awaited<ReturnType<typeof readBackup>> }
+type PinFlow = null | 'set' | 'change' | 'disable'
+
+export function Settings() {
+  const toast = useToast()
+  const [confirm, setConfirm] = useState<Confirm>(null)
+  const [pinFlow, setPinFlow] = useState<PinFlow>(null)
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [theme, setTheme] = useThemePref()
+
+  const autoSave = useSetting('autoSaveScan', false)
+  const pinHash = useSetting<string | null>('pinHash', null)
+  const lastBackupAt = useSetting<number | null>('lastBackupAt', null)
+  const counts = useLiveQuery(
+    async () => ({
+      tx: await db.transactions.count(),
+      own: await db.transactions.filter((t) => t.sample !== 1).count(),
+      sampleTx: await db.transactions.where('sample').equals(1).count(),
+      sampleAssets: await db.assets.where('sample').equals(1).count(),
+    }),
+    [],
+    { tx: 0, own: 0, sampleTx: 0, sampleAssets: 0 },
+  )
+
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
+  }, [])
+
+  const daysSinceBackup = lastBackupAt ? Math.floor((Date.now() - lastBackupAt) / DAY) : null
+  const needsBackup = counts.own > 0 && (daysSinceBackup === null || daysSinceBackup > 30)
+
+  async function run<R>(fn: () => Promise<R>, ok: (r: R) => string) {
+    try {
+      toast({ message: ok(await fn()) })
+    } catch (e) {
+      toast({ message: (e as Error).message || 'Something went wrong' })
+    }
+  }
+
+  const backup = () => run(exportBackup, (n) => `Backup saved · ${n} transactions`)
+  const csv = () => run(exportCsv, (n) => `CSV exported · ${n} transactions`)
+  const pickRestore = async () => {
+    const f = await pickFile('application/json,.json')
+    if (!f) return
+    try {
+      setConfirm({ restore: await readBackup(f) })
+    } catch (e) {
+      toast({ message: (e as Error).message })
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="pt-6 text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Settings</h1>
+
+      {isIOS() && !isStandalone() && (
+        <GlassCard className="flex items-start gap-3">
+          <span className="hero grid h-10 w-10 shrink-0 place-items-center rounded-full">
+            <Ico icon={AddSquare} size={21} color="var(--accent-ink)" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-ink">Install Arus on your iPhone</p>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-ink-2">
+              In Safari, tap <b className="font-semibold text-ink">Share</b> → <b className="font-semibold text-ink">Add to Home Screen</b>. It then opens
+              full-screen, works offline, and keeps your data safe from Safari's cleanup.
+            </p>
+          </div>
+        </GlassCard>
+      )}
+
+      {needsBackup && (
+        <GlassCard className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F6C453]/25">
+            <Ico icon={Warning2} size={22} color="#B7791F" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-ink">Time to back up</p>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-ink-2">
+              {daysSinceBackup === null ? 'You have never backed up.' : `Last backup was ${daysSinceBackup} days ago.`} Your data only lives on this
+              phone.
+            </p>
+            <button type="button" onClick={backup} className="mt-2 min-h-10 rounded-full bg-accent-ink px-4 text-[14px] font-semibold text-on-accent">
+              Back up now
+            </button>
+          </div>
+        </GlassCard>
+      )}
+
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] font-medium text-ink-2">Appearance</h2>
+        <SegmentedControl<ThemePref>
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { value: 'system', label: 'System' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
+        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">System follows your iPhone's Light/Dark setting.</p>
+      </section>
+
+      <Group title="Scanning" footer="When on, a scanned receipt with a readable total is saved straight away. You can still tap Edit on the confirmation.">
+        <ToggleRow icon={ScanBarcode} label="Auto-save after scan" checked={autoSave} onChange={(v) => setSetting('autoSaveScan', v)} />
+      </Group>
+
+      <Group
+        title="Security"
+        footer={pinHash ? 'Arus asks for the PIN on launch and after 1 minute in the background.' : 'A 4-digit PIN hides your data from anyone who picks up your phone.'}
+      >
+        <ToggleRow icon={Lock1} label="PIN lock" checked={!!pinHash} onChange={(v) => setPinFlow(v ? 'set' : 'disable')} />
+        {pinHash && <RowButton icon={Key} label="Change PIN" onClick={() => setPinFlow('change')} />}
+      </Group>
+
+      <Group
+        title="Data"
+        footer={lastBackupAt ? `Last backup: ${new Date(lastBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : undefined}
+      >
+        <RowButton icon={DocumentDownload} label="Back up (JSON, with photos)" onClick={backup} />
+        <RowButton icon={DocumentUpload} label="Restore from backup" onClick={pickRestore} />
+        <RowButton icon={ExportSquare} label="Export CSV" onClick={csv} />
+        <RowButton icon={Trash} label="Delete all transactions" danger onClick={() => setConfirm('deleteAll')} />
+      </Group>
+
+      <Group title="Sample data" footer="Sample data lets you try the app. Anything you record yourself is never removed.">
+        <Row icon={Data} label="Sample transactions" value={`${counts.sampleTx}`} />
+        <Row icon={Wallet3} label="Sample assets" value={`${counts.sampleAssets}`} />
+        {counts.sampleTx + counts.sampleAssets > 0 ? (
+          <RowButton icon={Trash} label="Remove sample data" danger onClick={() => setConfirm('samples')} />
+        ) : (
+          <RowButton icon={Refresh2} label="Load sample data" onClick={() => run(loadSampleData, () => 'Sample data loaded')} />
+        )}
+      </Group>
+
+      <Group title="About" footer="Everything stays on this device. There is no account and no server.">
+        <Row icon={InfoCircle} label="App version" value={__APP_VERSION__} />
+        <Row icon={Mobile} label="Installed" value={isStandalone() ? 'Yes' : 'No'} />
+        <Row icon={ShieldTick} label="Storage" value={persisted ? 'Persistent' : persisted === false ? 'Not guaranteed' : '—'} />
+      </Group>
+
+      {/* confirmations */}
+      <Sheet
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        label="Confirm"
+        header={<SheetHeader left={<SheetTextButton onClick={() => setConfirm(null)}>Cancel</SheetTextButton>} title="Are you sure?" />}
+      >
+        <div className="px-5 pt-2 pb-8">
+          {confirm === 'samples' && (
+            <ConfirmBody
+              text={`${counts.sampleTx} sample transactions and ${counts.sampleAssets} sample assets will be removed. Your own data stays.`}
+              action="Remove sample data"
+              onConfirm={() => run(clearSampleData, (n) => `${n} sample transactions removed`).then(() => setConfirm(null))}
+            />
+          )}
+          {confirm === 'deleteAll' && (
+            <ConfirmBody
+              text={`All ${counts.tx} transactions will be permanently deleted from this phone. Categories and assets are kept. This cannot be undone — consider backing up first.`}
+              action={`Delete ${counts.tx} transactions`}
+              onConfirm={() => run(deleteAllTransactions, () => 'All transactions deleted').then(() => setConfirm(null))}
+            />
+          )}
+          {confirm && typeof confirm === 'object' && (
+            <ConfirmBody
+              text={`Replace everything on this phone with the backup from ${new Date(confirm.restore.exportedAt).toLocaleString('en-GB')}: ${confirm.restore.transactions.length} transactions, ${confirm.restore.categories.length} categories, ${confirm.restore.assets?.length ?? 0} assets. Current data will be overwritten.`}
+              action="Restore backup"
+              onConfirm={() => run(() => restoreBackup(confirm.restore), (n) => `Restored · ${n} transactions`).then(() => setConfirm(null))}
+            />
+          )}
+        </div>
+      </Sheet>
+
+      <PinSheet flow={pinFlow} current={pinHash} onClose={() => setPinFlow(null)} onDone={(msg) => toast({ message: msg })} />
+    </div>
+  )
+}
+
+function ConfirmBody({ text, action, onConfirm }: { text: string; action: string; onConfirm: () => void }) {
+  return (
+    <>
+      <p className="text-[15px] leading-relaxed text-ink-2">{text}</p>
+      <PillButton tone="danger" className="mt-5" onClick={onConfirm}>
+        {action}
+      </PillButton>
+    </>
+  )
+}
+
+function PinSheet({ flow, current, onClose, onDone }: { flow: PinFlow; current: string | null; onClose: () => void; onDone: (m: string) => void }) {
+  const [step, setStep] = useState<'verify' | 'new' | 'confirm'>('new')
+  const [first, setFirst] = useState('')
+  useEffect(() => {
+    setStep(flow === 'set' ? 'new' : 'verify')
+    setFirst('')
+  }, [flow])
+
+  const titles = { verify: 'Enter current PIN', new: 'Choose a 4-digit PIN', confirm: 'Enter it again' }
+  return (
+    <Sheet
+      open={flow !== null}
+      onClose={onClose}
+      label="PIN"
+      header={<SheetHeader left={<SheetTextButton onClick={onClose}>Cancel</SheetTextButton>} title="PIN lock" />}
+    >
+      <div className="px-5 pt-4 pb-10" key={step}>
+        <PinPad
+          title={titles[step]}
+          subtitle={step === 'new' ? "If you forget it, you'll need to clear the app's data." : undefined}
+          onComplete={async (pin) => {
+            if (step === 'verify') {
+              if (hashPin(pin) !== current) return false
+              if (flow === 'disable') {
+                await db.settings.delete('pinHash')
+                onClose()
+                onDone('PIN lock turned off')
+              } else setStep('new')
+              return true
+            }
+            if (step === 'new') {
+              setFirst(pin)
+              setStep('confirm')
+              return true
+            }
+            if (pin !== first) {
+              setStep('new')
+              return false
+            }
+            await setSetting('pinHash', hashPin(pin))
+            onClose()
+            onDone(flow === 'change' ? 'PIN changed' : 'PIN lock is on')
+            return true
+          }}
+        />
+      </div>
+    </Sheet>
+  )
+}
+
+function Group({ title, children, footer }: { title: string; children: ReactNode; footer?: string }) {
+  return (
+    <section>
+      <h2 className="mb-2 px-1 text-[13px] font-medium text-ink-2">{title}</h2>
+      <GlassCard padded={false} className="divide-y divide-hairline px-4">
+        {children}
+      </GlassCard>
+      {footer && <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">{footer}</p>}
+    </section>
+  )
+}
+
+function Row({ icon, label, value }: { icon: Icon; label: string; value: string }) {
+  return (
+    <div className="flex min-h-[52px] items-center gap-3">
+      <Ico icon={icon} size={21} color="var(--accent-ink)" />
+      <span className="flex-1 text-[15px] text-ink">{label}</span>
+      <span className="num text-[15px] text-ink-2">{value}</span>
+    </div>
+  )
+}
+
+function ToggleRow({ icon, label, checked, onChange }: { icon: Icon; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex min-h-[56px] items-center gap-3">
+      <Ico icon={icon} size={21} color="var(--accent-ink)" />
+      <span className="flex-1 text-[15px] text-ink">{label}</span>
+      <Toggle checked={checked} onChange={onChange} label={label} />
+    </div>
+  )
+}
+
+function RowButton({ icon, label, onClick, danger }: { icon: Icon; label: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex min-h-[52px] w-full items-center gap-3 text-left ${danger ? 'text-expense-ink' : 'text-ink'}`}>
+      <Ico icon={icon} size={21} color={danger ? 'var(--expense-ink)' : 'var(--accent-ink)'} />
+      <span className="flex-1 text-[15px] font-medium">{label}</span>
+      {!danger && <Ico icon={ArrowRight2} size={16} variant="Linear" className="text-ink-3" />}
+    </button>
+  )
+}
