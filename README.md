@@ -34,10 +34,10 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ## 📱 Tampilan
 
-| | Summary | Grafik | Activity | Kalender | Assets | Categories | Settings | Tambah transaksi |
-|---|---|---|---|---|---|---|---|---|
-| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> |
-| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> |
+| | Summary | Grafik | Activity | Kalender | Assets | Categories | Settings | Tambah transaksi | Quick add |
+|---|---|---|---|---|---|---|---|---|---|
+| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> | <img src="docs/screenshots/light-quick-add.png" width="120"/> |
+| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> | <img src="docs/screenshots/dark-quick-add.png" width="120"/> |
 
 ---
 
@@ -51,6 +51,7 @@ buka aset → kategori → ganti ke **Dark mode**.
 - Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi periode ini + persentase dari pemasukan.
+- **Quick add**: kotak chat untuk mencatat dengan mengetik (lihat bagian 3).
 - **Quick actions**: *Receipt* (foto struk), *Screenshot* (bukti transfer/e-wallet), *Manual*.
 - **Total wealth · as of today**: semua rekening + semua investasi, untung/rugi vs modal,
   bar komposisi per jenis aset.
@@ -75,7 +76,24 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **Swipe kiri untuk hapus** dengan tombol yang melebar mengikuti jari + **Undo** di toast.
 - Tap transaksi untuk edit; *Show more* per 40 item agar tetap ringan.
 
-### 3. Tambah / edit transaksi
+### 3. Catat lewat chat (Quick add)
+Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyiapkan kartu konfirmasi:
+*Kopi · Food & Drinks · −Rp 22.000 · GoPay · Today* dengan tombol **Save** / **Edit**.
+- Dibuka dari kotak **"kopi 22rb pake gopay…"** di Summary dan Activity.
+- Parser **offline** (tanpa AI/server), bahasa Indonesia & Inggris:
+  - **Nominal**: `22rb`, `22k`, `22 ribu`, `22.000`, `Rp 45.000`, `1,5jt`, `12.5 juta`, `goceng`, `ceban`, `dua puluh lima ribu`.
+  - **Jenis**: pengeluaran (default), pemasukan (`gaji`, `dapat`, `masuk`, `fee`, `bonus`…),
+    **transfer** (`top up gopay 100rb dari bca`, `transfer 1jt dari bca ke jago`, `tarik tunai 500rb` → ke rekening Cash),
+    investasi (`beli bitcoin 500rb`, `jual bbca 2jt` bila nama asetnya ada).
+  - **Rekening**: nama rekening, merek, atau `cash / tunai`, dengan kata `pake / via / dari / ke / masuk`.
+    Kalau tidak disebut, dipakai rekening terakhir (ditandai *last used*).
+  - **Tanggal**: `kemarin`, `kemarin lusa`, `3 hari lalu`, `senin`, `minggu lalu`, `tgl 15`, `14/12`, plus `pagi / siang / sore / malam`.
+  - **Kategori otomatis** dari kata kunci kategori + kosakata chat (`makan siang`, `ngopi`, `ojol`, `parkir`, `wifi`, `kondangan`…).
+- Beberapa transaksi sekaligus: `makan siang 35rb, es teh 5rb dan parkir 2rb` → tiga kartu + **Save all**.
+- **Edit** membuka form lengkap yang sudah terisi; **Undo** di kartu yang sudah tersimpan.
+- Bagian yang belum ketemu (nominal / rekening tujuan transfer) ditandai, tombol Save menunggu sampai lengkap.
+
+### 4. Tambah / edit transaksi
 - Tipe **Expense / Income / Invest / Transfer** (Invest punya sub-pilihan **Deposit / Withdraw**).
 - Pilihan rekening **Paid from / Received in** berupa kartu kecil berisi saldo; default = rekening terakhir dipakai.
 - **Transfer** antar rekening (mis. top up GoPay dari BCA, tarik tunai): pilih *From* & *To*, plus pratinjau saldo sesudahnya.
@@ -85,7 +103,7 @@ buka aset → kategori → ganti ke **Dark mode**.
 - Pratinjau Invest: "nilai aset → nilai baru".
 - Hapus dengan konfirmasi dua kali tap + Undo.
 
-### 4. Scan struk & screenshot (OCR di perangkat)
+### 5. Scan struk & screenshot (OCR di perangkat)
 - Ambil foto struk (kamera) atau pilih screenshot (GoPay, OVO, DANA, m-banking, dll).
 - OCR **Tesseract.js** bahasa **Indonesia + Inggris**, berjalan **100% di HP**; gambar tidak di-upload.
 - Pra-proses gambar: skala, grayscale, contrast stretch, **auto-invert untuk screenshot dark mode**.
@@ -101,7 +119,7 @@ buka aset → kategori → ganti ke **Dark mode**.
 - Opsi **Auto-save after scan** (langsung tersimpan + toast *Edit*). Scan bisa dibatalkan kapan saja.
 - Data OCR (±8 MB) diunduh sekali lalu di-cache → scan berikutnya **jalan offline**.
 
-### 5. Assets: rekening, e-wallet & investasi
+### 6. Assets: rekening, e-wallet & investasi
 - **Total wealth** = semua rekening + semua investasi, dengan rincian *Bank & e-wallet* vs *Investments*.
 - **Pilih bank/e-wallet** dari grid **logo asli** (BCA, BRI, Mandiri, BNI, BSI, Jago, SeaBank, blu, CIMB, Jenius, Permata, Danamon, BTN, OCBC, GoPay, OVO, DANA, ShopeePay, LinkAja, dll.):
   nama, jenis, dan warnanya terisi otomatis. Rekening lama otomatis dapat logo dari namanya.
@@ -116,13 +134,13 @@ buka aset → kategori → ganti ke **Dark mode**.
 - Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
 - Total aset, total modal, gain/loss keseluruhan.
 
-### 6. Categories
+### 7. Categories
 - Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
 - **Drag untuk mengurutkan** (urutan tersimpan).
 - Edit nama, warna (12 warna + pemilih warna bebas), ikon (grid Iconsax), dan **kata kunci** untuk auto-kategori scan.
 - Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
 
-### 7. Settings
+### 8. Settings
 - **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
@@ -133,7 +151,7 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
 - Kartu panduan **install ke Home Screen** (hanya muncul di Safari iOS) & **pengingat backup** (jika >30 hari).
 
-### 8. PWA & offline
+### 9. PWA & offline
 - Bisa di-install ke Home Screen iPhone, tampil fullscreen (standalone) dengan ikon & splash sendiri.
 - **Service worker** (Workbox): semua file aplikasi di-cache → dibuka tanpa internet.
 - Notifikasi **"A new version of Arus is ready · Update"** saat ada versi baru (cek tiap jam).
@@ -203,11 +221,12 @@ src/
 │   ├── summary/          # BalanceCard, AssetCard, TrendChart, CategoryDonut, StatGrid, PeriodPicker…
 │   ├── ui/               # Sheet, Keypad, SegmentedControl, TabBar, Toast, RollingNumber, Form…
 │   ├── LockScreen.tsx, PinPad.tsx, UpdatePrompt.tsx
-├── editors/              # TxForm, AccountForm, AssetForm, CategoryForm, ScanSheet + context
+├── editors/              # TxForm, AccountForm, AssetForm, CategoryForm, ScanSheet, ChatSheet + context
 ├── db/                   # skema Dexie, operasi (ops.ts), kategori default, data contoh
 ├── hooks/                # useAccounts, useBalances, useCategories, useSetting, cache live query
 └── lib/
     ├── receipt/          # parse.ts (total/tanggal/merchant), categorize.ts, parse.test.ts
+    ├── chat/             # parse.ts: "kopi 22rb pake gopay" → transaksi (+ tes)
     ├── ocr.ts            # worker Tesseract + pra-proses gambar
     ├── accounts.ts       # saldo per rekening, transfer, cocokkan rekening dari teks (+ tes)
     ├── stats.ts          # totals, tren, kategori, ringkasan kekayaan

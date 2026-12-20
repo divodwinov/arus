@@ -11,6 +11,7 @@ import { matchAccount } from '../lib/accounts'
 import { AccountForm, type AccountOpenOpts } from './AccountForm'
 import { AssetForm, type AssetOpenOpts } from './AssetForm'
 import { CategoryForm, type CategoryOpenOpts } from './CategoryForm'
+import { ChatSheet } from './ChatSheet'
 import { EditorCtx, type EditorApi, type ScanKind } from './context'
 import { ScanSheet, type ScanState } from './ScanSheet'
 import { TxForm, type TxOpenOpts } from './TxForm'
@@ -41,6 +42,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [cat, openCatSlot, closeCat] = useSlot<CategoryOpenOpts>({})
   const [acc, openAccSlot, closeAcc] = useSlot<AccountOpenOpts>({})
   const [scan, setScan] = useState<ScanState>(IDLE_SCAN)
+  const [chatOpen, setChatOpen] = useState(false)
   const runId = useRef(0)
 
   const closeScan = useCallback(() => {
@@ -150,6 +152,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       openCategory: (o = {}) => openCatSlot(o),
       openAsset: (o = {}) => openAssetSlot(o),
       openAccount: (o = {}) => openAccSlot(o),
+      openChat: () => setChatOpen(true),
       scan: startScan,
     }),
     [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, startScan],
@@ -159,6 +162,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     <EditorCtx.Provider value={api}>
       {children}
       <ScanSheet state={scan} onCancel={cancelScan} />
+      <ChatSheet open={chatOpen} onClose={() => setChatOpen(false)} onEdit={(prefill) => openTxSlot({ prefill })} />
       <TxForm
         key={`tx${tx.key}`}
         open={tx.open}

@@ -11,10 +11,12 @@ export interface EditorApi {
   openCategory: (opts?: CategoryOpenOpts) => void
   openAsset: (opts?: AssetOpenOpts) => void
   openAccount: (opts?: AccountOpenOpts) => void
+  /** quick add by typing, e.g. "kopi 22rb pake gopay" */
+  openChat: () => void
   /** pick an image (camera for receipts, library for screenshots) and read it */
   scan: (kind: ScanKind) => void
 }
 
 /** Kept in its own module so hot-reloading the editor sheets doesn't recreate the context. */
-export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, scan: () => {} })
+export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, openChat: () => {}, scan: () => {} })
 export const useEditors = () => useContext(EditorCtx)

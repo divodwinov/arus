@@ -9,6 +9,7 @@ import { PeriodButton, PeriodPicker } from '../components/summary/PeriodPicker'
 import { QuickActions, type QuickAction } from '../components/summary/QuickActions'
 import { StatGrid } from '../components/summary/StatGrid'
 import { TrendChart } from '../components/summary/TrendChart'
+import { ChatBar } from '../components/ChatBar'
 import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
 import { useEditors } from '../editors/context'
@@ -93,6 +94,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           onOpenAccount={(a) => openAccount({ account: a })}
           onOpenAccounts={onOpenAssets}
         />
+        <ChatBar />
         <QuickActions onAction={onQuick} />
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />

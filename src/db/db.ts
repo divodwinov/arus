@@ -10,7 +10,7 @@ import { LEGACY_NAME_MAP } from './defaults'
 export type TxType = 'expense' | 'income' | 'invest' | 'withdraw' | 'transfer'
 export type AccountKind = 'bank' | 'ewallet' | 'cash'
 export type CategoryKind = 'expense' | 'income' | 'asset'
-export type TxSource = 'manual' | 'camera' | 'photo'
+export type TxSource = 'manual' | 'camera' | 'photo' | 'chat'
 
 export interface Category {
   id: number

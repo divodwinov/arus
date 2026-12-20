@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { db, type Transaction } from '../db/db'
 import { deleteTransaction, saveTransaction } from '../db/ops'
 import { CalendarView } from '../components/CalendarView'
+import { ChatBar } from '../components/ChatBar'
 import { SwipeRow } from '../components/SwipeRow'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { GlassCard } from '../components/ui/GlassCard'
@@ -75,6 +76,8 @@ export function Activity() {
         <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Activity</h1>
         <AddButton label="Add transaction" onClick={() => openTx()} />
       </header>
+
+      <ChatBar />
 
       <SegmentedControl<View>
         value={view}
