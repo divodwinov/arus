@@ -43,11 +43,25 @@ describe('safeToSpend', () => {
     const s = safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 400_000, payday: 25, now })
     expect(s.perDay).toBe(120_000)
   })
-  it('never plans to spend the buffer', () => {
-    const s = safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 0, buffer: 500_000, payday: 25, now })
+  it('with a budget, splits what is left of it over the days left', () => {
+    // 2,000,000 from payday 25 Nov; 1,500,000 spent before today; 5 days left
+    const s = safeToSpend({ balance: 9_000_000, spentToday: 0, spentBefore: 1_500_000, reserved: 0, budget: 2_000_000, payday: 25, now })
+    expect(s.mode).toBe('budget')
     expect(s.perDay).toBe(100_000)
-    expect(s.buffer).toBe(500_000)
-    expect(safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 400_000, buffer: 700_000, payday: 25, now }).perDay).toBe(0)
+  })
+  it("rolls what you didn't spend into the days after", () => {
+    const now = d('2026-11-25') // payday: 30 days left
+    const day1 = safeToSpend({ balance: 9_000_000, spentToday: 0, spentBefore: 0, reserved: 0, budget: 3_000_000, payday: 25, now })
+    expect(day1.perDay).toBe(100_000)
+    // nothing spent on day 1: day 2 gets 3,000,000 / 29
+    const day2 = safeToSpend({ balance: 9_000_000, spentToday: 0, spentBefore: 0, reserved: 0, budget: 3_000_000, payday: 25, now: d('2026-11-26') })
+    expect(day2.perDay).toBe(103_000)
+  })
+  it('a budget ignores the account balance and bills', () => {
+    const s = safeToSpend({ balance: 100, spentToday: 50_000, spentBefore: 2_100_000, reserved: 900_000, budget: 2_000_000, payday: 25, now })
+    expect(s.perDay).toBe(0)
+    expect(s.available).toBe(-100_000)
+    expect(s.leftToday).toBe(-50_000)
   })
   it('goes negative when over, and zero when everything is promised', () => {
     expect(safeToSpend({ balance: 700_000, spentToday: 300_000, reserved: 0, payday: 25, now }).leftToday).toBe(-100_000)

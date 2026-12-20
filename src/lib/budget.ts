@@ -33,42 +33,66 @@ export function daysUntilPayday(now: Date, day: number): number {
 }
 
 export interface SafeToSpend {
+  /** 'budget': a set amount per pay period; 'balance': whatever is free in your accounts */
+  mode: 'budget' | 'balance'
   /** what can be spent per day until payday, decided at the start of today */
   perDay: number
   /** perDay minus what was already spent today; negative = over */
   leftToday: number
   spentToday: number
   daysLeft: number
+  last: Date
   next: Date
-  /** money that isn't promised to bills, goals or the buffer before payday */
+  /** what is left to share over the days left, at the start of today */
   available: number
-  /** bills due before payday + this month's goal savings */
+  /** balance mode: bills due before payday + this month's goal savings */
   reserved: number
-  /** cash kept untouched (Settings → Keep a buffer) */
-  buffer: number
+  /** budget mode: the amount set for one pay period (0 in balance mode) */
+  budget: number
+  /** budget mode: spent this period before today */
+  spentBefore: number
 }
 
 /**
- * balance:    money in every account now (today's spending already taken out)
- * spentToday: today's expenses
- * reserved:   unpaid bills due before payday + what goals still need this month
+ * Two ways to decide the daily amount:
+ * - budget > 0: a fixed amount for the pay period ("only Rp 2,000,000 from payday to payday").
+ *   Daily = (budget − spent before today) ÷ days left, so what you don't use today rolls into
+ *   the days after it.
+ * - otherwise: money in your accounts minus bills due before payday and what goals still need.
+ *
+ * balance:     money in every account now (today's spending already taken out)
+ * spentToday:  today's everyday spending (bill payments excluded)
+ * spentBefore: this period's everyday spending before today
+ * reserved:    unpaid bills due before payday + what goals still need this month
  */
-export function safeToSpend(input: { balance: number; spentToday: number; reserved: number; buffer?: number; payday: number; now?: Date }): SafeToSpend {
+export function safeToSpend(input: {
+  balance: number
+  spentToday: number
+  spentBefore?: number
+  reserved: number
+  budget?: number
+  payday: number
+  now?: Date
+}): SafeToSpend {
   const now = input.now ?? new Date()
   const daysLeft = daysUntilPayday(now, input.payday)
-  // decide today's amount from the balance before today's spending, so it doesn't shrink as you spend
-  // the buffer is cash you never plan to spend, so it stays out of the daily amount
-  const buffer = Math.max(input.buffer ?? 0, 0)
-  const available = input.balance + input.spentToday - input.reserved - buffer
+  const budget = Math.max(input.budget ?? 0, 0)
+  const mode = budget > 0 ? 'budget' : 'balance'
+  const spentBefore = input.spentBefore ?? 0
+  // decided from where things stood at the start of today, so it doesn't shrink as you spend
+  const available = mode === 'budget' ? budget - spentBefore : input.balance + input.spentToday - input.reserved
   const perDay = available > 0 ? Math.floor(available / daysLeft / 1000) * 1000 : 0
   return {
+    mode,
     perDay,
     leftToday: perDay - input.spentToday,
     spentToday: input.spentToday,
     daysLeft,
+    last: lastPayday(now, input.payday),
     next: nextPayday(now, input.payday),
     available,
     reserved: input.reserved,
-    buffer,
+    budget,
+    spentBefore,
   }
 }

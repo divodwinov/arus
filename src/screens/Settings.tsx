@@ -41,9 +41,9 @@ export function Settings() {
   const [theme, setTheme] = useThemePref()
 
   const autoSave = useSetting('autoSaveScan', false)
-  const { openBills, openPayday, openBuffer } = useEditors()
+  const { openBills, openPayday, openBudget } = useEditors()
   const payday = useSetting<number>('paydayDay', 1)
-  const buffer = useSetting<number>('spendBuffer', 0)
+  const budget = useSetting<number>('spendBudget', 0)
   const bills = useBills()
   const dailyReminder = useSetting<boolean>('dailyReminder', true)
   const reminderTime = useSetting<string>('reminderTime', '21:00')
@@ -161,7 +161,7 @@ export function Settings() {
         }
       >
         <RowButton icon={MoneyRecive} label="Payday" value={paydayLabel(payday)} onClick={openPayday} />
-        <RowButton icon={SecuritySafe} label="Keep a buffer" value={buffer > 0 ? formatRp(buffer) : 'None'} onClick={openBuffer} />
+        <RowButton icon={SecuritySafe} label="Spending budget" value={budget > 0 ? formatRp(budget) : 'None'} onClick={openBudget} />
         <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
         <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
         {dailyReminder && (

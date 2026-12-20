@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-m
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { springSheet } from '../../lib/motion'
+import { lockScroll } from '../../lib/scrollLock'
 
 interface Props {
   open: boolean
@@ -22,14 +23,13 @@ export function Sheet({ open, onClose, header, children, label }: Props) {
   // kunci scroll halaman di belakang sheet
   useEffect(() => {
     if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    return lockScroll()
+  }, [open])
+  useEffect(() => {
+    if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {

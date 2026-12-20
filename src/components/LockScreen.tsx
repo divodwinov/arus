@@ -5,6 +5,7 @@ import { getSetting } from '../db/db'
 import { Ico } from '../lib/icons'
 import { hashPin } from '../lib/pin'
 import { PinPad } from './PinPad'
+import { lockScroll } from '../lib/scrollLock'
 
 /** Re-lock after the app has been in the background this long. */
 const RELOCK_MS = 60_000
@@ -28,7 +29,7 @@ export function LockScreen({ initiallyLocked }: { initiallyLocked: boolean }) {
   }, [])
 
   useEffect(() => {
-    document.body.style.overflow = locked ? 'hidden' : ''
+    if (locked) return lockScroll()
   }, [locked])
 
   return (

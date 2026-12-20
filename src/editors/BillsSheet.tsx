@@ -152,27 +152,27 @@ export function PaydaySheet({ open, value, onClose }: { open: boolean; value: nu
   )
 }
 
-const BUFFER_PRESETS = [500_000, 1_000_000, 2_000_000, 5_000_000]
+const BUDGET_PRESETS = [1_000_000, 2_000_000, 3_000_000, 5_000_000]
 
-/** Cash kept untouched: "Safe to spend today" never plans to spend it. */
-export function BufferSheet({ open, value, onClose }: { open: boolean; value: number; onClose: () => void }) {
+/** How much may be spent from one payday to the next (bills not included). */
+export function BudgetSheet({ open, value, onClose }: { open: boolean; value: number; onClose: () => void }) {
   const [amount, setAmount] = useState(value)
   useEffect(() => {
     if (open) setAmount(value)
   }, [open, value])
   const save = (n: number) => {
-    void setSetting('spendBuffer', Math.max(n, 0))
+    void setSetting('spendBudget', Math.max(n, 0))
     onClose()
   }
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      label="Keep a buffer"
+      label="Spending budget"
       header={
         <SheetHeader
           left={<SheetTextButton onClick={onClose}>Cancel</SheetTextButton>}
-          title="Keep a buffer"
+          title="Spending budget"
           right={
             <SheetTextButton strong onClick={() => save(amount)}>
               Save
@@ -183,15 +183,16 @@ export function BufferSheet({ open, value, onClose }: { open: boolean; value: nu
     >
       <div className="space-y-4 px-5 pt-2 pb-8">
         <p className="px-1 text-[14px] leading-relaxed text-ink-2">
-          Money that always stays in your accounts. Safe to spend today leaves it out, so following the daily amount never takes your balance below it.
+          How much you allow yourself to spend from one payday to the next. Arus splits what's left over the remaining days, so a day you spend
+          less gives the next days more. Bill payments don't count.
         </p>
         <FieldGroup>
-          <FieldRow label="Keep at least">
+          <FieldRow label="Per period">
             <MoneyInput value={amount} onChange={setAmount} />
           </FieldRow>
         </FieldGroup>
         <div className="flex flex-wrap gap-2">
-          {BUFFER_PRESETS.map((n) => (
+          {BUDGET_PRESETS.map((n) => (
             <button
               key={n}
               type="button"
@@ -203,8 +204,8 @@ export function BufferSheet({ open, value, onClose }: { open: boolean; value: nu
           ))}
         </div>
         {value > 0 && (
-          <button type="button" onClick={() => save(0)} className="flex min-h-11 items-center px-1 text-[14px] text-expense-ink">
-            No buffer
+          <button type="button" onClick={() => save(0)} className="flex min-h-11 items-center px-1 text-left text-[14px] text-ink-2">
+            No budget: use what's free in my accounts
           </button>
         )}
       </div>

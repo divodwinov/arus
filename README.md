@@ -50,7 +50,9 @@ buka aset → kategori → ganti ke **Dark mode**.
   Ada penanda **Not in an account** bila masih ada transaksi tanpa rekening.
 - Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
 - **Safe to spend today**: berapa yang aman dibelanjakan hari ini sampai gajian berikutnya.
-  - **Rumusnya:** saldo semua rekening dikurangi tagihan yang jatuh tempo sebelum gajian, sisa setoran target tabungan bulan ini, dan **buffer** (saldo minimum yang tidak pernah dibelanjakan), lalu dibagi sisa hari (dibulatkan ke bawah per Rp 1.000).
+  - **Dengan Spending budget** (misalnya Rp 2.000.000 per periode gajian): sisa budget dibagi sisa hari. Jatah yang tidak terpakai hari ini otomatis menambah jatah hari-hari berikutnya.
+  - **Tanpa budget:** saldo semua rekening dikurangi tagihan yang jatuh tempo sebelum gajian dan sisa setoran target tabungan bulan ini, lalu dibagi sisa hari.
+  - Jatah harian dibulatkan ke bawah per Rp 1.000.
   - **Angkanya tidak menyusut saat kamu belanja:** ada bar "Spent today", dan peringatan *Over* kalau sudah lewat jatah.
   - **Pembayaran tagihan tidak memakai jatah harian,** karena uangnya sudah disisihkan.
   - **Tap kartunya** untuk melihat rinciannya.
@@ -177,7 +179,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - **Appearance**: Light / Dark (default Light, tanpa kedipan putih saat buka).
 - **Budget & reminders**:
   - **Payday:** tanggal 1–31, untuk tanggal yang tidak ada di bulan pendek dipakai hari terakhir bulan itu.
-  - **Keep a buffer:** saldo minimum (nominal Rp, ada pilihan cepat Rp 500rb–5jt) yang dikeluarkan dari hitungan Safe to spend, jadi saldo tidak pernah direncanakan habis.
+  - **Spending budget:** batas belanja dari gajian ke gajian berikutnya (nominal Rp, ada pilihan cepat Rp 1–5 jt). Pembayaran tagihan tidak dihitung.
   - **Monthly bills:** nama, jumlah, tanggal jatuh tempo, kategori, dan rekening pembayar. Bisa dijeda atau dihapus. Pembayaran yang sudah tercatat tetap tersimpan.
   - **Daily reminder to log:** jam bisa diatur.
   - **Bill reminders:** pengingat tagihan.

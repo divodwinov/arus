@@ -20,7 +20,7 @@ import { ScanSheet, type ScanState } from './ScanSheet'
 import { GoalMapCtx, useGoals, useSetting } from '../hooks/data'
 import { hapticSuccess } from '../lib/native'
 import { BillForm, type BillFormOpts } from './BillForm'
-import { BillsSheet, BufferSheet, PaydaySheet } from './BillsSheet'
+import { BillsSheet, BudgetSheet, PaydaySheet } from './BillsSheet'
 import { TxForm, type TxOpenOpts } from './TxForm'
 
 interface Slot<T> {
@@ -56,8 +56,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [billsOpen, setBillsOpen] = useState(false)
   const [paydayOpen, setPaydayOpen] = useState(false)
   const payday = useSetting<number>('paydayDay', 1)
-  const [bufferOpen, setBufferOpen] = useState(false)
-  const buffer = useSetting<number>('spendBuffer', 0)
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const budget = useSetting<number>('spendBudget', 0)
   const goals = useGoals()
   const goalMap = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals])
   const [goalMoney, openGoalMoneySlot, closeGoalMoney] = useSlot<GoalMoneyOpts>({})
@@ -184,7 +184,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       openBills: () => setBillsOpen(true),
       openBillForm: (o = {}) => openBillFormSlot(o),
       openPayday: () => setPaydayOpen(true),
-      openBuffer: () => setBufferOpen(true),
+      openBudget: () => setBudgetOpen(true),
     }),
     [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, openBillFormSlot, startScan],
   )
@@ -238,7 +238,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       <BillsSheet open={billsOpen} onClose={() => setBillsOpen(false)} onEdit={(bill) => openBillFormSlot({ bill })} onNew={() => openBillFormSlot({})} />
       <BillForm key={`bf${billForm.key}`} open={billForm.open} opts={billForm.opts} onClose={closeBillForm} onNewAccount={(onCreated) => openAccSlot({ onCreated })} />
       <PaydaySheet open={paydayOpen} value={payday} onClose={() => setPaydayOpen(false)} />
-      <BufferSheet open={bufferOpen} value={buffer} onClose={() => setBufferOpen(false)} />
+      <BudgetSheet open={budgetOpen} value={budget} onClose={() => setBudgetOpen(false)} />
       <AccountForm
         key={`acc${acc.key}`}
         open={acc.open}

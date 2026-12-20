@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { db } from '../../db/db'
 import { EMPTY_BALANCES, useBalances, useBills, useCachedLiveQuery, useGoals, useGoalTxs } from '../../hooks/data'
 import { billsDueBefore } from '../../lib/bills'
-import { nextPayday, safeToSpend } from '../../lib/budget'
+import { lastPayday, nextPayday, safeToSpend } from '../../lib/budget'
 import { formatRp } from '../../lib/format'
 import { goalProgress } from '../../lib/goals'
 import { Ico } from '../../lib/icons'
@@ -16,20 +16,21 @@ const startOfToday = () => {
 }
 
 /**
- * "Safe to spend today": money in your accounts, minus bills due before payday and what your
- * goals still need this month, split over the days until payday.
- * Paying a bill doesn't use up today's amount: that money was already set aside for it.
+ * "Safe to spend today", split over the days until payday. With a spending budget set, it's
+ * what's left of the budget this pay period (unused days roll forward); otherwise it's money in
+ * your accounts minus bills due before payday and what your goals still need this month.
+ * Bill payments never use up the daily amount.
  */
 export function SafeToSpendCard({
   payday,
-  buffer,
+  budget,
   onSetPayday,
-  onSetBuffer,
+  onSetBudget,
 }: {
   payday: number
-  buffer: number
+  budget: number
   onSetPayday: () => void
-  onSetBuffer: () => void
+  onSetBudget: () => void
 }) {
   const [open, setOpen] = useState(false)
   const balances = useBalances()
@@ -37,11 +38,22 @@ export function SafeToSpendCard({
   const goals = useGoals()
   const goalTxs = useGoalTxs()
   const today = startOfToday()
-  const spentToday = useCachedLiveQuery(
-    `spent-today:${today}`,
-    async () => (await db.transactions.where('date').aboveOrEqual(today).toArray()).filter((t) => t.type === 'expense' && t.billId == null).reduce((n, t) => n + t.amount, 0),
-    [today],
-    0,
+  const periodStart = lastPayday(new Date(today), payday).getTime()
+  // everyday spending this pay period, split into before today and today (bill payments left out)
+  const spent = useCachedLiveQuery(
+    `spent-period:${periodStart}:${today}`,
+    async () => {
+      const txs = (await db.transactions.where('date').aboveOrEqual(periodStart).toArray()).filter((t) => t.type === 'expense' && t.billId == null)
+      let before = 0
+      let todays = 0
+      for (const t of txs) {
+        if (t.date >= today) todays += t.amount
+        else before += t.amount
+      }
+      return { before, today: todays }
+    },
+    [periodStart, today],
+    { before: 0, today: 0 },
   )
 
   const s = useMemo(() => {
@@ -51,11 +63,19 @@ export function SafeToSpendCard({
       const p = goalProgress(g, goalTxs, now)
       return p.status === 'done' || p.perMonth == null ? n : n + Math.max(p.perMonth - p.thisMonth, 0)
     }, 0)
-    return { ...safeToSpend({ balance: balances.total, spentToday, reserved: billsDue + goalsDue, buffer, payday, now }), billsDue, goalsDue }
-  }, [balances.total, spentToday, bills, goals, goalTxs, payday, buffer])
+    return {
+      ...safeToSpend({ balance: balances.total, spentToday: spent.today, spentBefore: spent.before, reserved: billsDue + goalsDue, budget, payday, now }),
+      billsDue,
+      goalsDue,
+    }
+  }, [balances.total, spent, bills, goals, goalTxs, payday, budget])
 
   // until the balances have loaded, don't flash "Rp 0, everything is taken"
-  const loading = balances === EMPTY_BALANCES
+  const loading = s.mode === 'balance' && balances === EMPTY_BALANCES
+  const budgetMode = s.mode === 'budget'
+  const fmtDay = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const periodEnd = new Date(s.next.getTime() - 86_400_000)
+  const leftInPeriod = s.available - s.spentToday
   const over = !loading && s.leftToday < 0
   const nothingFree = !loading && s.available <= 0
   const until = s.next.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -76,7 +96,19 @@ export function SafeToSpendCard({
           {loading ? (
             '\u00a0'
           ) : nothingFree ? (
-            buffer > 0 ? 'Bills, goals and your buffer already take everything until payday' : 'Bills and goals already take everything until payday'
+            budgetMode ? (
+              <>
+                This period's budget is used up
+                {s.available < 0 && (
+                  <>
+                    {' '}
+                    · over by <span className="num font-semibold text-expense-ink">{formatRp(-s.available)}</span>
+                  </>
+                )}
+              </>
+            ) : (
+              'Bills and goals already take everything until payday'
+            )
           ) : over ? (
             <>
               Over today's <span className="num">{formatRp(s.perDay)}</span> by <span className="num font-semibold text-expense-ink">{formatRp(-s.leftToday)}</span>
@@ -91,8 +123,15 @@ export function SafeToSpendCard({
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/8">
           <div className={`h-full rounded-full ${over ? 'bg-expense' : 'bg-accent'}`} style={{ width: `${used * 100}%` }} />
         </div>
-        <p className="mt-1.5 text-[12px] text-ink-3">
-          Spent today <span className="num">{formatRp(s.spentToday)}</span>
+        <p className="mt-1.5 flex justify-between gap-3 text-[12px] text-ink-3">
+          <span>
+            Spent today <span className="num">{formatRp(s.spentToday)}</span>
+          </span>
+          {budgetMode && !loading && (
+            <span className="num">
+              {formatRp(Math.max(leftInPeriod, 0))} left of {formatRp(s.budget)}
+            </span>
+          )}
         </p>
       </button>
 
@@ -100,11 +139,19 @@ export function SafeToSpendCard({
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <dl className="space-y-1.5 border-t border-hairline pt-3 text-[13px]">
-              <Line label="In your accounts at the start of today" value={formatRp(s.available + s.reserved + s.buffer)} />
-              <Line label="Bills due before payday" value={`− ${formatRp(s.billsDue)}`} />
-              <Line label="Still to save for goals this month" value={`− ${formatRp(s.goalsDue)}`} />
-              {s.buffer > 0 && <Line label="Kept as a buffer" value={`− ${formatRp(s.buffer)}`} />}
-              <Line label={`Free until ${until}`} value={formatRp(s.available)} strong />
+              {budgetMode ? (
+                <>
+                  <Line label={`Budget ${fmtDay(s.last)} – ${fmtDay(periodEnd)}`} value={formatRp(s.budget)} />
+                  <Line label="Spent before today" value={`− ${formatRp(s.spentBefore)}`} />
+                </>
+              ) : (
+                <>
+                  <Line label="In your accounts at the start of today" value={formatRp(s.available + s.reserved)} />
+                  <Line label="Bills due before payday" value={`− ${formatRp(s.billsDue)}`} />
+                  <Line label="Still to save for goals this month" value={`− ${formatRp(s.goalsDue)}`} />
+                </>
+              )}
+              <Line label={budgetMode ? 'Left at the start of today' : `Free until ${until}`} value={formatRp(s.available)} strong />
               <Line label={`÷ ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}`} value={`${formatRp(s.perDay)} / day`} strong />
             </dl>
             <div className="mt-3 flex flex-wrap gap-x-5">
@@ -112,9 +159,9 @@ export function SafeToSpendCard({
                 <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
                 {payday > 1 ? `Payday: ${until}` : 'Set your payday'}
               </button>
-              <button type="button" onClick={onSetBuffer} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
+              <button type="button" onClick={onSetBudget} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
                 <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
-                {buffer > 0 ? `Buffer: ${formatRp(buffer)}` : 'Keep a buffer'}
+                {budget > 0 ? `Budget: ${formatRp(budget)}` : 'Set a spending budget'}
               </button>
             </div>
           </motion.div>
