@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Bank, Strongbox, TrendUp } from 'iconsax-react'
-import { formatPercent, formatRp, formatRpShort } from '../lib/format'
+import { formatPercent, formatRp } from '../lib/format'
 import { Ico, type Icon } from '../lib/icons'
 import { GlassCard } from './ui/GlassCard'
 import { RollingNumber } from './ui/RollingNumber'
@@ -10,7 +10,6 @@ interface Part {
   value: number
   color: string
   icon: Icon
-  note?: React.ReactNode
 }
 
 /** The Assets screen's headline: total wealth, how it's split, and how investments are doing. */
@@ -39,28 +38,21 @@ export function WealthCard({
       key: 'invest',
       label: 'Investments',
       value: investValue,
-      color: '#F6C453',
+      color: '#E9A83B',
       icon: TrendUp,
-      note:
-        gainPct != null ? (
-          <span className={up ? 'text-income-ink' : 'text-expense-ink'}>
-            {up ? '+' : '−'}
-            {formatRpShort(Math.abs(gain))} vs cost
-          </span>
-        ) : undefined,
     },
-    { key: 'goals', label: 'Savings goals', value: goals, color: '#5BE3A8', icon: Strongbox },
-    { key: 'cash', label: 'Bank & e-wallet', value: cash, color: '#7FD8E6', icon: Bank },
+    { key: 'goals', label: 'Savings goals', value: goals, color: '#34D399', icon: Strongbox },
+    { key: 'cash', label: 'Bank & e-wallet', value: cash, color: '#22B5C9', icon: Bank },
   ]
   const shown = parts.filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
   const positive = shown.reduce((n, p) => n + p.value, 0)
 
   return (
-    <GlassCard hero className="wealth">
+    <GlassCard hero>
       {/* Arus waves, as a quiet watermark */}
-      <svg aria-hidden viewBox="0 0 120 80" className="pointer-events-none absolute -right-6 -bottom-3 -z-10 w-48 opacity-[0.09]">
+      <svg aria-hidden viewBox="0 0 120 80" className="pointer-events-none absolute -right-6 -bottom-3 -z-10 w-48 text-accent-ink opacity-[0.07]">
         {[18, 40, 62].map((y) => (
-          <path key={y} d={`M6 ${y} C 24 ${y - 14}, 42 ${y - 14}, 60 ${y} S 96 ${y + 14}, 114 ${y}`} fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
+          <path key={y} d={`M6 ${y} C 24 ${y - 14}, 42 ${y - 14}, 60 ${y} S 96 ${y + 14}, 114 ${y}`} fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" />
         ))}
       </svg>
 
@@ -69,7 +61,7 @@ export function WealthCard({
         {gainPct != null && (
           <span
             className={`num flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ${
-              up ? 'bg-[#5BE3A8]/18 text-[#5BE3A8]' : 'bg-[#FF8A84]/18 text-[#FF8A84]'
+              up ? 'bg-income/14 text-income-ink' : 'bg-expense/14 text-expense-ink'
             }`}
           >
             <Ico icon={up ? ArrowUp : ArrowDown} size={13} variant="Linear" color="currentColor" />
@@ -98,7 +90,7 @@ export function WealthCard({
       <div className="hero-tile mt-3.5 divide-y divide-hairline rounded-[14px] px-3.5">
         {(shown.length ? shown : parts).map((p) => (
           <div key={p.key} className="flex min-h-[56px] items-center gap-3 py-2">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: `${p.color}26` }}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: `${p.color}24` }}>
               <Ico icon={p.icon} size={19} color={p.color} variant="Bold" />
             </span>
             <span className="min-w-0 flex-1">
@@ -111,7 +103,6 @@ export function WealthCard({
               <span className="num block text-[15px] font-bold text-ink">
                 <RollingNumber text={formatRp(p.value)} />
               </span>
-              {p.note && <span className="num block text-[12px] font-medium">{p.note}</span>}
             </span>
           </div>
         ))}
