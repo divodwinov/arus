@@ -1,6 +1,6 @@
 /**
- * Reminders as iOS notifications, scheduled on the phone (no server, works offline).
- * Only in the App Store build: a Home Screen web app can't schedule notifications.
+ * Reminder notifications. In the iOS app they're scheduled on the phone (no server); the Home
+ * Screen web app gets the same plan as Web Push from a small server (see lib/webpush.ts).
  *   - daily: "Anything to log today?" at the chosen time, for the next 14 days,
  *     skipping today once something has been logged
  *   - bills: 09:00 the day before and on the due day
@@ -25,6 +25,8 @@ export interface PlannedNotification {
   body: string
   at: Date
   open: 'chat' | 'bills'
+  kind: 'daily' | 'bill-tomorrow' | 'bill-today' | 'bill-late'
+  billId?: number
 }
 
 /** Pure: what to schedule from `now` on. */
@@ -35,7 +37,7 @@ export function planReminders(p: ReminderPlan, now = new Date()): PlannedNotific
     for (let i = 0; i < 14; i++) {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h || 21, m || 0)
       if (at <= now || (i === 0 && p.loggedToday)) continue
-      out.push({ id: 1000 + i, title: 'Anything to log today?', body: 'Type it like a chat: “kopi 22rb pake gopay”.', at, open: 'chat' })
+      out.push({ id: 1000 + i, title: 'Anything to log today?', body: 'Type it like a chat: “kopi 22rb pake gopay”.', at, open: 'chat', kind: 'daily' })
     }
   }
   if (p.bills) {
@@ -46,12 +48,12 @@ export function planReminders(p: ReminderPlan, now = new Date()): PlannedNotific
       const dayBefore = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 1, 9, 0)
       const onDay = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 9, 0)
       const amount = formatRp(b.amount)
-      if (dayBefore > now) out.push({ id: 2000 + b.id * 2, title: `${b.name} is due tomorrow`, body: `${amount} · tap Paid in Arus when it's done.`, at: dayBefore, open: 'bills' })
-      if (onDay > now) out.push({ id: 2001 + b.id * 2, title: `${b.name} is due today`, body: `${amount} · tap Paid in Arus when it's done.`, at: onDay, open: 'bills' })
+      if (dayBefore > now) out.push({ id: 2000 + b.id * 2, title: `${b.name} is due tomorrow`, body: `${amount} · tap Paid in Arus when it's done.`, at: dayBefore, open: 'bills', kind: 'bill-tomorrow', billId: b.id })
+      if (onDay > now) out.push({ id: 2001 + b.id * 2, title: `${b.name} is due today`, body: `${amount} · tap Paid in Arus when it's done.`, at: onDay, open: 'bills', kind: 'bill-today', billId: b.id })
       else if (late) {
         // still unpaid: one nudge tomorrow morning
         const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0)
-        out.push({ id: 2001 + b.id * 2, title: `${b.name} is overdue`, body: `${amount} · was due ${due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, at, open: 'bills' })
+        out.push({ id: 2001 + b.id * 2, title: `${b.name} is overdue`, body: `${amount} · was due ${due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, at, open: 'bills', kind: 'bill-late', billId: b.id })
       }
     }
   }

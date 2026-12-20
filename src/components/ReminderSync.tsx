@@ -4,25 +4,45 @@ import { useEditors } from '../editors/context'
 import { useBills, useCachedLiveQuery, useSetting } from '../hooks/data'
 import { isNative } from '../lib/native'
 import { onReminderTap, syncReminders } from '../lib/reminders'
+import { onWebPushTap, syncWebPush } from '../lib/webpush'
 
-/** iOS app only: keeps the scheduled reminder notifications in step with the data, and handles taps. */
+/**
+ * Keeps reminder notifications in step with the data, and opens the right screen on a tap.
+ * iOS app: scheduled on the phone. Home Screen web app: sent by the push server, if turned on.
+ */
 export function ReminderSync() {
   const { openChat, openBills } = useEditors()
   const daily = useSetting<boolean>('dailyReminder', true)
   const time = useSetting<string>('reminderTime', '21:00')
   const billsOn = useSetting<boolean>('billReminders', true)
   const permissionAsked = useSetting<number>('notifyPermissionAt', 0)
+  const pushId = useSetting<string>('pushId', '')
   const bills = useBills()
   const d = new Date()
   const today0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const loggedToday = useCachedLiveQuery(`logged-today:${today0}`, () => db.transactions.where('date').aboveOrEqual(today0).count(), [today0], 0) > 0
 
   useEffect(() => {
-    if (!isNative) return
-    void syncReminders({ daily, time, bills: billsOn, billList: bills, loggedToday }).catch(() => undefined)
-  }, [daily, time, billsOn, bills, loggedToday, permissionAsked])
+    const plan = { daily, time, bills: billsOn, billList: bills, loggedToday }
+    if (isNative) {
+      void syncReminders(plan).catch(() => undefined)
+      return
+    }
+    if (!pushId) return
+    // wait for edits to settle before telling the server
+    const t = setTimeout(() => void syncWebPush(plan).catch(() => undefined), 1500)
+    return () => clearTimeout(t)
+  }, [daily, time, billsOn, bills, loggedToday, permissionAsked, pushId])
 
-  useEffect(() => onReminderTap((open) => (open === 'bills' ? openBills() : openChat())), [openBills, openChat])
+  useEffect(() => {
+    const go = (open: 'chat' | 'bills') => (open === 'bills' ? openBills() : openChat())
+    const a = onReminderTap(go)
+    const b = onWebPushTap(go)
+    return () => {
+      a()
+      b()
+    }
+  }, [openBills, openChat])
 
   return null
 }

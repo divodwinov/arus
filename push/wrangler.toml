@@ -1,0 +1,18 @@
+name = "arus-push"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+VAPID_PUBLIC_KEY = "BOw3tJN1bdSs7WFZ39wds8UoG-53xigqTPDxSOIuGX44KIt2R5Q6HhDTpF0QBXIGxYZgzsYKmBf6BfPyTr5ETT4"
+VAPID_SUBJECT = "https://arus-keuangan.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arus-push"
+database_id = "7ce16946-4c45-425b-91dd-0f640939485c"
+
+# VAPID_PRIVATE_JWK is a secret: wrangler secret put VAPID_PRIVATE_JWK

@@ -1,0 +1,13 @@
+# Cloudflare Pages: the Arus site (dist/) plus the push API in functions/api/push
+name = "arus-keuangan"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+VAPID_PUBLIC_KEY = "BOw3tJN1bdSs7WFZ39wds8UoG-53xigqTPDxSOIuGX44KIt2R5Q6HhDTpF0QBXIGxYZgzsYKmBf6BfPyTr5ETT4"
+VAPID_SUBJECT = "https://arus-keuangan.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arus-push"
+database_id = "7ce16946-4c45-425b-91dd-0f640939485c"

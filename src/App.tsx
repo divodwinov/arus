@@ -23,7 +23,7 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
   return (
     <ToastProvider>
       <EditorProvider>
-        {isNative && <ReminderSync />}
+        <ReminderSync />
         <div className="wash" aria-hidden />
         <main className="pt-safe px-safe pb-tabbar mx-auto max-w-[560px]">
           <AnimatePresence mode="wait" initial={false}>

@@ -22,6 +22,7 @@ import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
 import { isNative } from '../lib/native'
+import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
 
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -52,6 +53,27 @@ export function Settings() {
   useEffect(() => {
     void notificationPermission().then(setPermission).catch(() => setPermission('unavailable'))
   }, [])
+  // Home Screen web app: push notifications from the Arus server
+  const pushId = useSetting<string>('pushId', '')
+  const [push, setPush] = useState<WebPushState>('unsupported')
+  const [pushBusy, setPushBusy] = useState(false)
+  useEffect(() => {
+    void webPushState().then(setPush).catch(() => setPush('unsupported'))
+  }, [pushId])
+  const togglePush = async (on: boolean) => {
+    setPushBusy(true)
+    try {
+      if (on) setPush(await enableWebPush())
+      else {
+        await disableWebPush()
+        setPush('off')
+      }
+    } catch {
+      toast({ message: 'Couldn’t turn on notifications. Check your connection and try again.' })
+    } finally {
+      setPushBusy(false)
+    }
+  }
   // in the iPhone app, turning a reminder on asks for notification permission the first time
   const setReminder = async (key: 'dailyReminder' | 'billReminders', on: boolean) => {
     await setSetting(key, on)
@@ -157,12 +179,21 @@ export function Settings() {
             ? permission === 'denied'
               ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
               : 'Reminders arrive as notifications, even when Arus is closed. The daily one skips days you have already logged.'
-            : 'Here Arus shows reminders when you open it. Notifications that arrive while Arus is closed come with the iPhone app.'
+            : push === 'on'
+              ? 'Reminders arrive as notifications, even when Arus is closed. Only the times and a bill’s number go to the Arus server; names and amounts stay on your phone.'
+              : push === 'needs-install'
+                ? 'To get notifications on iPhone, add Arus to your Home Screen (Share → Add to Home Screen) and open it from there.'
+                : push === 'denied'
+                  ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
+                  : 'Turn on push notifications to get these reminders even when Arus is closed.'
         }
       >
         <RowButton icon={MoneyRecive} label="Payday" value={paydayLabel(payday)} onClick={openPayday} />
         <RowButton icon={SecuritySafe} label="Spending budget" value={budget > 0 ? formatRp(budget) : 'None'} onClick={openBudget} />
         <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
+        {!isNative && (push === 'on' || push === 'off') && (
+          <ToggleRow icon={Notification} label="Push notifications" checked={push === 'on'} disabled={pushBusy} onChange={(v) => void togglePush(v)} />
+        )}
         <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
         {dailyReminder && (
           <label className="flex min-h-[52px] items-center gap-3">
@@ -348,12 +379,12 @@ function Row({ icon, label, value }: { icon: Icon; label: string; value: string 
   )
 }
 
-function ToggleRow({ icon, label, checked, onChange }: { icon: Icon; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function ToggleRow({ icon, label, checked, onChange, disabled }: { icon: Icon; label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <div className="flex min-h-[56px] items-center gap-3">
+    <div className={`flex min-h-[56px] items-center gap-3 ${disabled ? 'opacity-50' : ''}`} aria-busy={disabled || undefined}>
       <Ico icon={icon} size={21} color="var(--accent-ink)" />
       <span className="flex-1 text-[15px] text-ink">{label}</span>
-      <Toggle checked={checked} onChange={onChange} label={label} />
+      <Toggle checked={checked} onChange={(v) => !disabled && onChange(v)} label={label} />
     </div>
   )
 }
