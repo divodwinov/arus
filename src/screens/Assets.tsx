@@ -6,11 +6,11 @@ import { AccountLogo } from '../components/ui/AccountLogo'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
 import { Chip } from '../components/ui/Chip'
 import { GlassCard } from '../components/ui/GlassCard'
-import { RollingNumber } from '../components/ui/RollingNumber'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoals, useGoalTxs } from '../hooks/data'
 import { GoalRow } from '../components/GoalRow'
+import { WealthCard } from '../components/WealthCard'
 import { goalProgress, goalSaved } from '../lib/goals'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
@@ -36,8 +36,6 @@ export function Assets() {
   const investGroups = s.groups.filter((g) => g.category.id !== CASH_ASSET_ID && g.category.id !== GOALS_ASSET_ID)
   const investValue = investGroups.reduce((n, g) => n + g.value, 0)
   const investCost = investGroups.reduce((n, g) => n + g.invested, 0)
-  const investGain = investValue - investCost
-  const up = investGain >= 0
   const [assignOpen, setAssignOpen] = useState(false)
 
   return (
@@ -47,43 +45,13 @@ export function Assets() {
         <AddButton label="Add asset" onClick={() => openAsset()} />
       </header>
 
-      <GlassCard>
-        <p className="text-[14px] text-ink-2">Total wealth</p>
-        <p className="num mt-1 text-[34px] leading-tight font-bold tracking-[-0.02em] text-ink">
-          <RollingNumber text={formatRp(s.value)} />
-        </p>
-        <p className="mt-0.5 text-[13px] text-ink-3">
-          {accounts.length} account{accounts.length === 1 ? '' : 's'} · {goals.length} goal{goals.length === 1 ? '' : 's'} · {assets.length} investment{assets.length === 1 ? '' : 's'}
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-[14px] bg-tile p-3">
-            <p className="text-[13px] text-ink-2">Bank & e-wallet</p>
-            <p className="num mt-1 truncate text-[16px] font-bold text-ink">
-              <RollingNumber text={formatRp(cash)} />
-            </p>
-          </div>
-          <div className="rounded-[14px] bg-tile p-3">
-            <p className="text-[13px] text-ink-2">Savings goals</p>
-            <p className="num mt-1 truncate text-[16px] font-bold text-ink">
-              <RollingNumber text={formatRp(goalsSaved)} />
-            </p>
-          </div>
-          <div className="col-span-2 flex items-end justify-between gap-3 rounded-[14px] bg-tile p-3">
-            <div className="min-w-0">
-              <p className="text-[13px] text-ink-2">Investments</p>
-              <p className="num mt-1 truncate text-[16px] font-bold text-ink">
-                <RollingNumber text={formatRp(investValue)} />
-              </p>
-            </div>
-            {investCost > 0 && (
-              <p className={`num shrink-0 text-[12px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
-                {up ? '+' : '−'}
-                {formatPercent((Math.abs(investGain) / investCost) * 100, 1)} vs cost
-              </p>
-            )}
-          </div>
-        </div>
-      </GlassCard>
+      <WealthCard
+        cash={cash}
+        goals={goalsSaved}
+        investValue={investValue}
+        investCost={investCost}
+        counts={{ accounts: accounts.length, goals: goals.length, assets: assets.length }}
+      />
 
       {/* accounts */}
       <section>
