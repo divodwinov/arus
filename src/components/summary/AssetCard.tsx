@@ -13,8 +13,8 @@ export function AssetCard({ summary, onOpen }: { summary: AssetSummary; onOpen: 
     <GlassCard>
       <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-3 text-left">
         <div className="min-w-0">
-          <p className="text-[14px] font-medium text-ink-2">Total wealth · as of today</p>
-          <p className="num mt-1 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+          <p className="text-[14px] text-ink-2">Total wealth · as of today</p>
+          <p className="num mt-1 text-[26px] leading-tight font-bold tracking-[-0.02em] text-ink">
             <RollingNumber text={formatRp(value)} />
           </p>
           {gainPct !== null && (

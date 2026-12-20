@@ -4,7 +4,7 @@ import { spring } from '../../lib/motion'
 
 /** Grouped form card (iOS settings-style). */
 export function FieldGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`glass divide-y divide-hairline rounded-[22px] px-4 ${className}`}>{children}</div>
+  return <div className={`glass divide-y divide-hairline rounded-[14px] px-4 ${className}`}>{children}</div>
 }
 
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {

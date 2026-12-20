@@ -114,7 +114,7 @@ export function Settings() {
       )}
 
       <section>
-        <h2 className="mb-2 px-1 text-[13px] font-medium text-ink-2">Appearance</h2>
+        <h2 className="mb-2 px-1 text-[13px] text-ink-2">Appearance</h2>
         <SegmentedControl<ThemePref>
           value={theme}
           onChange={setTheme}
@@ -266,7 +266,7 @@ function PinSheet({ flow, current, onClose, onDone }: { flow: PinFlow; current: 
 function Group({ title, children, footer }: { title: string; children: ReactNode; footer?: string }) {
   return (
     <section>
-      <h2 className="mb-2 px-1 text-[13px] font-medium text-ink-2">{title}</h2>
+      <h2 className="mb-2 px-1 text-[13px] text-ink-2">{title}</h2>
       <GlassCard padded={false} className="divide-y divide-hairline px-4">
         {children}
       </GlassCard>

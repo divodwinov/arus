@@ -98,7 +98,7 @@ function Row({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      className="relative rounded-[18px] bg-transparent"
+      className="relative rounded-[12px] bg-transparent"
       whileDrag={{ scale: 1.03, backgroundColor: dragBg(), boxShadow: '0 14px 30px -12px rgba(8, 60, 72, 0.45)', zIndex: 5 }}
     >
       <div className={`flex min-h-[64px] items-center gap-2 ${last ? '' : 'border-b border-hairline'}`}>

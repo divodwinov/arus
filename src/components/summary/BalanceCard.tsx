@@ -1,9 +1,10 @@
 import { MoneyRecive, MoneySend, Strongbox } from 'iconsax-react'
 import type { ReactNode } from 'react'
 import type { Account } from '../../db/db'
-import { KIND_ICON, type Balances } from '../../lib/accounts'
+import type { Balances } from '../../lib/accounts'
+import { AccountLogo } from '../ui/AccountLogo'
 import { formatPercent, formatRp } from '../../lib/format'
-import { categoryIcon, Ico } from '../../lib/icons'
+import { Ico } from '../../lib/icons'
 import { pctChange, savingsRate, type Totals } from '../../lib/stats'
 import { GlassCard } from '../ui/GlassCard'
 import { RollingNumber } from '../ui/RollingNumber'
@@ -36,10 +37,10 @@ export function BalanceCard({
   return (
     <GlassCard hero>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] font-medium text-ink-2">Cash balance</p>
+        <p className="text-[14px] text-ink-2">Cash balance</p>
         {rate !== null && (
           <span
-            className={`num rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+            className={`num rounded-full px-2.5 py-1 text-[12px] font-bold ${
               rate >= 0 ? 'bg-accent-ink text-on-accent' : 'bg-expense text-white'
             }`}
           >
@@ -48,8 +49,8 @@ export function BalanceCard({
         )}
       </div>
 
-      <p className="num mt-1.5 flex items-baseline gap-1.5 font-semibold tracking-[-0.02em] text-ink">
-        <span className="text-[22px] text-ink-2">{neg ? '−Rp' : 'Rp'}</span>
+      <p className="num mt-1.5 flex items-baseline gap-1.5 font-bold tracking-[-0.02em] text-ink">
+        <span className="text-[22px] font-normal text-ink-2">{neg ? '−Rp' : 'Rp'}</span>
         <RollingNumber className="text-[38px] leading-tight" text={abs} />
       </p>
       <p className="num mt-0.5 text-[13px] text-ink-2">
@@ -68,14 +69,12 @@ export function BalanceCard({
               key={a.id}
               type="button"
               onClick={() => onOpenAccount?.(a)}
-              className="hero-tile flex shrink-0 items-center gap-2 rounded-[16px] py-2 pr-3.5 pl-2.5 text-left"
+              className="hero-tile flex shrink-0 items-center gap-2 rounded-[12px] py-2 pr-3.5 pl-2.5 text-left"
             >
-              <span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: `${a.color}26` }}>
-                <Ico icon={categoryIcon(KIND_ICON[a.kind])} size={16} color={a.color} />
-              </span>
+              <AccountLogo account={a} size={28} />
               <span className="leading-tight">
                 <span className="block text-[12px] text-ink-2">{a.name}</span>
-                <span className="num block text-[13px] font-semibold text-ink">{formatRp(balances?.byAccount.get(a.id) ?? a.openingBalance)}</span>
+                <span className="num block text-[13px] font-bold text-ink">{formatRp(balances?.byAccount.get(a.id) ?? a.openingBalance)}</span>
               </span>
             </button>
           ))}
@@ -83,11 +82,11 @@ export function BalanceCard({
             <button
               type="button"
               onClick={onOpenAccounts}
-              className="hero-tile flex shrink-0 items-center rounded-[16px] px-3.5 py-2 text-left leading-tight"
+              className="hero-tile flex shrink-0 items-center rounded-[12px] px-3.5 py-2 text-left leading-tight"
             >
               <span>
                 <span className="block text-[12px] text-ink-2">Not in an account</span>
-                <span className="num block text-[13px] font-semibold text-ink">{formatRp(balances.unlinked)}</span>
+                <span className="num block text-[13px] font-bold text-ink">{formatRp(balances.unlinked)}</span>
               </span>
             </button>
           )}
@@ -109,13 +108,13 @@ export function BalanceCard({
         />
       </div>
 
-      <div className="hero-tile mt-2.5 flex items-center gap-3 rounded-[20px] p-3">
+      <div className="hero-tile mt-2.5 flex items-center gap-3 rounded-[14px] p-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-ink/15">
           <Ico icon={Strongbox} size={19} color="var(--accent-ink)" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] text-ink-2">Saved & invested</p>
-          <p className="num truncate text-[15px] font-semibold text-ink">
+          <p className="num truncate text-[15px] font-bold text-ink">
             <RollingNumber text={`${curr.invested < 0 ? '−' : ''}${formatRp(Math.abs(curr.invested))}`} />
             {investShare !== null && curr.invested > 0 && (
               <span className="font-normal text-[12px] text-ink-3"> · {formatPercent(investShare)} of income</span>
@@ -129,12 +128,12 @@ export function BalanceCard({
 
 function Pill({ label, amount, icon, delta }: { label: string; amount: number; icon: ReactNode; delta: ReactNode }) {
   return (
-    <div className="hero-tile rounded-[20px] p-3">
+    <div className="hero-tile rounded-[14px] p-3">
       <div className="flex items-center gap-2">
         {icon}
         <span className="text-[13px] text-ink-2">{label}</span>
       </div>
-      <p className="num mt-2 truncate text-[16px] font-semibold text-ink">
+      <p className="num mt-2 truncate text-[16px] font-bold text-ink">
         <RollingNumber text={formatRp(amount)} />
       </p>
       <div className="mt-0.5">{delta}</div>

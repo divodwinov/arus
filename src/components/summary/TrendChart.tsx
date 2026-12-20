@@ -6,7 +6,7 @@ import { formatAxis, formatRp } from '../../lib/format'
 import type { DailyPoint, MonthlyPoint } from '../../lib/stats'
 import { GlassCard, SectionTitle } from '../ui/GlassCard'
 
-const FONT = { fontFamily: 'Poppins', fontSize: 11 }
+const FONT = { fontFamily: 'Figtree Variable', fontSize: 11 }
 const INCOME = 'var(--income-ink)'
 const EXPENSE = 'var(--expense-ink)'
 
@@ -53,7 +53,7 @@ function GlassTooltip({ active, payload, label }: TooltipContentProps<number, st
   if (!active || !payload?.length) return null
   const row = payload[0].payload as { label: string; income: number; expense: number }
   return (
-    <div className="glass-strong min-w-[150px] rounded-[16px] px-3 py-2.5 text-[12px]">
+    <div className="glass-strong min-w-[150px] rounded-[12px] px-3 py-2.5 text-[12px]">
       <p className="mb-1 font-medium text-ink-2">{row.label ?? label}</p>
       <p className="num flex justify-between gap-4 text-ink">
         <span className="flex items-center gap-1.5 text-ink-2">

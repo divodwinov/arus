@@ -97,6 +97,8 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ### 5. Assets: rekening, e-wallet & investasi
 - **Total wealth** = semua rekening + semua investasi, dengan rincian *Bank & e-wallet* vs *Investments*.
+- **Pilih bank/e-wallet** dari grid **logo asli** (BCA, BRI, Mandiri, BNI, BSI, Jago, SeaBank, blu, CIMB, Jenius, Permata, Danamon, BTN, OCBC, GoPay, OVO, DANA, ShopeePay, LinkAja, dll.):
+  nama, jenis, dan warnanya terisi otomatis. Rekening lama otomatis dapat logo dari namanya.
 - **Bank & e-wallet**: daftar rekening (jenis **Bank / E-wallet / Cash**, warna, saldo awal) dengan saldo yang
   dihitung otomatis dari transaksi. Tap rekening untuk edit, **Transfer**, atau tambah transaksi dari rekening itu.
   Hapus rekening → transaksinya tetap ada, hanya jadi *Not in an account*.
@@ -140,7 +142,9 @@ buka aset → kategori → ganti ke **Dark mode**.
 | **Gaya visual** | Palet **"Lagoon"**: teal & cyan, koral untuk pengeluaran, hijau untuk pemasukan. |
 | **Light mode** | Latar **gradien sutra putih** (lipatan kain halus), kartu **kaca bening** (frosted glass) dengan sheen. |
 | **Dark mode** | Latar **sutra teal gelap**, kartu kaca gelap transparan bergaris tipis, aksen pill cyan dengan teks gelap — terinspirasi dashboard CRM "glass". |
-| **Tipografi** | **Poppins** 400–700, angka **tabular** (lebar digit sama, tidak "goyang"). |
+| **Tipografi** | **Figtree** (variable, self-hosted), mirip gaya aplikasi investasi modern: label tipis abu-abu, nominal **tebal** dengan "Rp" tipis, angka **tabular** (lebar digit sama, tidak "goyang"). |
+| **Sudut & kaca** | Tetap *liquid glass*, dengan radius lebih kecil (kartu 18px, tile 14px, kotak kecil 12px) agar terlihat lebih rapi. |
+| **Logo bank & e-wallet** | Logo asli 27 bank/e-wallet disimpan di `public/logos` (WebP/SVG, ±170 KB total), jadi tampil offline tanpa API. Logo adalah merek dagang milik pemiliknya masing-masing dan hanya dipakai untuk menandai rekening milikmu. |
 | **Ikon** | **Iconsax** varian Bulk/Linear (tab aktif Bulk). |
 | **Angka rolling** | Setiap angka utama berputar ke atas digit-per-digit seperti slot/kode saat layar dibuka, dan hanya digit yang berubah yang berputar saat nilainya berubah. |
 | **Gerak** | Spring ala iOS (framer-motion): pill tab & segmented control meluncur, sheet bawah bisa di-*drag* untuk menutup, kartu hero dengan cahaya yang "mengalir" pelan. |

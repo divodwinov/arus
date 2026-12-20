@@ -21,7 +21,7 @@ export function Keypad({ onKey, extraKey = true, compact }: { onKey: (k: Key) =>
             transition={spring}
             onClick={() => k && onKey(k)}
             aria-label={k === 'back' ? 'Delete digit' : k ?? undefined}
-            className={`glass num grid ${compact ? 'h-12' : 'h-[52px]'} place-items-center rounded-[18px] text-[22px] font-medium text-ink`}
+            className={`glass num grid ${compact ? 'h-12' : 'h-[52px]'} place-items-center rounded-[12px] text-[22px] font-medium text-ink`}
           >
             {k === 'back' ? <Ico icon={ArrowLeft} size={22} variant="Linear" /> : k}
           </motion.button>

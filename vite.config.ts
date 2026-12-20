@@ -66,7 +66,7 @@ export default defineConfig({
       },
       workbox: {
         // app shell + fonts are precached on install → the app opens offline
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         // OCR files are big (~13 MB for all core variants); cache only what a device uses, on first scan
         globIgnores: ['tesseract/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

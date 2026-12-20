@@ -34,12 +34,12 @@ export function StatGrid({ avgDaily, count, largest, savings }: Props) {
 
 function Stat({ icon, label, value, sub }: { icon: Icon; label: string; value: string; sub?: string }) {
   return (
-    <div className="glass rounded-[24px] p-4">
+    <div className="glass rounded-[16px] p-4">
       <div className="flex items-start gap-2 text-ink-2">
         <Ico icon={icon} size={18} color="var(--accent-ink)" className="-mt-px shrink-0" />
         <span className="line-clamp-2 min-h-[30px] text-[12px] leading-[15px]">{label}</span>
       </div>
-      <p className="num mt-2.5 truncate text-[19px] font-semibold tracking-[-0.01em] text-ink">
+      <p className="num mt-2.5 truncate text-[19px] font-bold tracking-[-0.01em] text-ink">
         <RollingNumber text={value} />
       </p>
       {sub && <p className="mt-0.5 truncate text-[12px] text-ink-3">{sub}</p>}

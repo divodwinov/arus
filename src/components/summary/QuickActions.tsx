@@ -21,7 +21,7 @@ export function QuickActions({ onAction }: { onAction: (a: QuickAction) => void 
           onClick={() => onAction(key)}
           whileTap={{ scale: 0.95 }}
           transition={spring}
-          className="glass flex min-h-[92px] flex-col items-start justify-between rounded-[24px] p-3.5 text-left"
+          className="glass flex min-h-[92px] flex-col items-start justify-between rounded-[16px] p-3.5 text-left"
         >
           <span className="grid h-10 w-10 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${tint} 14%, transparent)` }}>
             <Ico icon={icon} size={22} color={tint} />

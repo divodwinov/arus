@@ -34,8 +34,8 @@ export function ScanSheet({ state, onCancel }: { state: ScanState; onCancel: () 
       }
     >
       <div className="px-5 pt-2 pb-10">
-        <div className="glass relative mx-auto flex max-h-[46vh] min-h-[200px] items-center justify-center overflow-hidden rounded-[24px] p-2">
-          {state.imageUrl && <img src={state.imageUrl} alt="" className="max-h-[44vh] w-auto rounded-[18px] object-contain" />}
+        <div className="glass relative mx-auto flex max-h-[46vh] min-h-[200px] items-center justify-center overflow-hidden rounded-[16px] p-2">
+          {state.imageUrl && <img src={state.imageUrl} alt="" className="max-h-[44vh] w-auto rounded-[12px] object-contain" />}
           {/* scanning beam */}
           <motion.div
             aria-hidden
@@ -48,7 +48,7 @@ export function ScanSheet({ state, onCancel }: { state: ScanState; onCancel: () 
         </div>
 
         <div className="mt-5 flex items-center gap-3">
-          <span className="hero grid h-10 w-10 shrink-0 place-items-center rounded-[14px]">
+          <span className="hero grid h-10 w-10 shrink-0 place-items-center rounded-[10px]">
             <Ico icon={ScanBarcode} size={20} color="var(--accent-ink)" />
           </span>
           <div className="min-w-0 flex-1">

@@ -2,6 +2,7 @@ import { Add, ArrowSwapHorizontal, EmptyWallet, Warning2 } from 'iconsax-react'
 import { useMemo, useState } from 'react'
 import { db, type Asset } from '../db/db'
 import { assignUnlinked } from '../db/ops'
+import { AccountLogo } from '../components/ui/AccountLogo'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
 import { Chip } from '../components/ui/Chip'
 import { GlassCard } from '../components/ui/GlassCard'
@@ -42,23 +43,23 @@ export function Assets() {
       </header>
 
       <GlassCard>
-        <p className="text-[14px] font-medium text-ink-2">Total wealth</p>
-        <p className="num mt-1 text-[34px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+        <p className="text-[14px] text-ink-2">Total wealth</p>
+        <p className="num mt-1 text-[34px] leading-tight font-bold tracking-[-0.02em] text-ink">
           <RollingNumber text={formatRp(s.value)} />
         </p>
         <p className="mt-0.5 text-[13px] text-ink-3">
           {accounts.length} account{accounts.length === 1 ? '' : 's'} · {assets.length} investment{assets.length === 1 ? '' : 's'}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-[20px] bg-tile p-3">
+          <div className="rounded-[14px] bg-tile p-3">
             <p className="text-[13px] text-ink-2">Bank & e-wallet</p>
-            <p className="num mt-1 truncate text-[16px] font-semibold text-ink">
+            <p className="num mt-1 truncate text-[16px] font-bold text-ink">
               <RollingNumber text={formatRp(cash)} />
             </p>
           </div>
-          <div className="rounded-[20px] bg-tile p-3">
+          <div className="rounded-[14px] bg-tile p-3">
             <p className="text-[13px] text-ink-2">Investments</p>
-            <p className="num mt-1 truncate text-[16px] font-semibold text-ink">
+            <p className="num mt-1 truncate text-[16px] font-bold text-ink">
               <RollingNumber text={formatRp(investValue)} />
             </p>
             {investCost > 0 && (
@@ -113,12 +114,12 @@ export function Assets() {
                 onClick={() => openAccount({ account: a })}
                 className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left"
               >
-                <CategoryBadge icon={KIND_ICON[a.kind]} color={a.color} />
+                <AccountLogo account={a} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium text-ink">{a.name}</p>
                   <p className="truncate text-[12px] text-ink-3">{KIND_LABEL[a.kind]}</p>
                 </div>
-                <p className={`num shrink-0 text-[15px] font-semibold ${bal < 0 ? 'text-expense-ink' : 'text-ink'}`}>{formatRp(bal)}</p>
+                <p className={`num shrink-0 text-[15px] font-bold ${bal < 0 ? 'text-expense-ink' : 'text-ink'}`}>{formatRp(bal)}</p>
               </button>
             )
           })}
@@ -137,7 +138,7 @@ export function Assets() {
                   {balances.unlinkedCount} transaction{balances.unlinkedCount === 1 ? '' : 's'} · tap to assign
                 </p>
               </div>
-              <p className={`num shrink-0 text-[15px] font-semibold ${balances.unlinked < 0 ? 'text-expense-ink' : 'text-ink'}`}>
+              <p className={`num shrink-0 text-[15px] font-bold ${balances.unlinked < 0 ? 'text-expense-ink' : 'text-ink'}`}>
                 {formatRp(balances.unlinked)}
               </p>
             </button>
@@ -158,7 +159,7 @@ export function Assets() {
             <div className="mb-2 flex items-center gap-2.5 px-1">
               <CategoryBadge icon={g.category.icon} color={g.category.color} size={30} />
               <h3 className="flex-1 text-[15px] font-semibold text-ink">{g.category.name}</h3>
-              <span className="num text-[14px] font-medium text-ink-2">{formatRp(g.value)}</span>
+              <span className="num text-[14px] text-ink-2">{formatRp(g.value)}</span>
             </div>
             <GlassCard padded={false} className="divide-y divide-hairline px-4">
               {g.assets.map((a) => {
@@ -180,7 +181,7 @@ export function Assets() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="num text-[15px] font-semibold text-ink">{formatRp(a.value)}</p>
+                      <p className="num text-[15px] font-bold text-ink">{formatRp(a.value)}</p>
                       {pct !== null && gain !== 0 && (
                         <p className={`num text-[12px] font-medium ${good ? 'text-income-ink' : 'text-expense-ink'}`}>
                           {good ? '+' : '−'}

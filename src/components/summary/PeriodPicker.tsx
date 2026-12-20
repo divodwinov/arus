@@ -23,7 +23,7 @@ export function PeriodButton({ period, onOpen, onReset }: { period: Period; onOp
         onClick={onOpen}
         whileTap={{ scale: 0.98 }}
         transition={spring}
-        className="glass flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-[22px] px-3.5 text-left"
+        className="glass flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-[14px] px-3.5 text-left"
       >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/12">
           <Ico icon={Calendar} size={19} color="var(--accent-ink)" />
@@ -145,7 +145,7 @@ export function PeriodPicker({ open, current, onClose, onApply }: Props) {
         />
 
         {tab === 'quick' && (
-          <ul className="glass mt-4 divide-y divide-hairline rounded-[22px] px-4">
+          <ul className="glass mt-4 divide-y divide-hairline rounded-[14px] px-4">
             {PRESETS.map(({ spec, name }) => {
               const p = resolvePeriod(spec, now)
               const active = spec.kind === current.kind
@@ -213,7 +213,7 @@ export function PeriodPicker({ open, current, onClose, onApply }: Props) {
 
 function Summary({ text, hint }: { text: string | null; hint: string }) {
   return (
-    <div className="mt-4 min-h-[48px] rounded-[18px] bg-accent/8 px-4 py-3">
+    <div className="mt-4 min-h-[48px] rounded-[12px] bg-accent/8 px-4 py-3">
       {text ? <p className="text-[15px] font-semibold text-accent-ink">{text}</p> : <p className="text-[14px] text-ink-2">{hint}</p>}
     </div>
   )
@@ -346,7 +346,7 @@ function DateGrid({
                 disabled={future}
                 onClick={() => onPick(t)}
                 className={`num h-11 w-11 rounded-full text-[15px] transition-colors disabled:opacity-25 ${
-                  isEnd ? 'bg-accent-ink font-semibold text-on-accent' : t === t0 ? 'font-semibold text-accent-ink' : 'text-ink'
+                  isEnd ? 'bg-accent-ink font-bold text-on-accent' : t === t0 ? 'font-bold text-accent-ink' : 'text-ink'
                 }`}
               >
                 {new Date(t).getDate()}

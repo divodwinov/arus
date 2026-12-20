@@ -1,7 +1,4 @@
-@import '@fontsource/poppins/400.css';
-@import '@fontsource/poppins/500.css';
-@import '@fontsource/poppins/600.css';
-@import '@fontsource/poppins/700.css';
+@import '@fontsource-variable/figtree';
 @import 'tailwindcss';
 
 /* ---------- Tokens ----------
@@ -109,7 +106,7 @@ html.in-frame {
 }
 
 @theme inline {
-  --font-sans: 'Poppins', sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -137,7 +134,7 @@ html {
 html,
 body {
   color: var(--ink);
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -148,7 +145,7 @@ body {
   min-height: 100dvh;
 }
 
-/* Semua elemen form ikut Poppins & minimal 16px agar Safari tidak auto-zoom */
+/* Semua elemen form ikut Figtree & minimal 16px agar Safari tidak auto-zoom */
 /* in @layer base so Tailwind utilities (text-*, etc.) can override */
 @layer base {
   input,
@@ -373,12 +370,12 @@ html.dark .hero-tile {
   padding-bottom: calc(var(--sab) + 112px);
 }
 
-/* Recharts: paksa Poppins di semua teks grafik */
+/* Recharts: paksa Figtree di semua teks grafik */
 .recharts-wrapper,
 .recharts-text,
 .recharts-legend-item-text,
 .recharts-tooltip-wrapper {
-  font-family: 'Poppins', sans-serif !important;
+  font-family: 'Figtree Variable', 'Figtree', system-ui, sans-serif !important;
 }
 .recharts-cartesian-axis-tick-value {
   fill: var(--ink-3);
@@ -387,7 +384,7 @@ html.dark .hero-tile {
   outline: none;
 }
 
-/* Sembunyikan app sampai Poppins termuat → tidak ada kilasan font sistem */
+/* Sembunyikan app sampai Figtree termuat → tidak ada kilasan font sistem */
 html:not(.fonts-ready) #root {
   visibility: hidden;
 }

@@ -75,7 +75,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
     <div className="space-y-4">
       <header className="flex items-end justify-between gap-3 pt-1">
         <div>
-          <p className="text-[13px] font-medium text-ink-2">{formatDayHeading(now)}</p>
+          <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
           <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Summary</h1>
         </div>
         <AddButton label="Add transaction" onClick={() => openTx()} />

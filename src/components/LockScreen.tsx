@@ -41,7 +41,7 @@ export function LockScreen({ initiallyLocked }: { initiallyLocked: boolean }) {
           transition={{ duration: 0.25 }}
         >
           <div className="wash" aria-hidden />
-          <span className="hero mb-6 grid h-16 w-16 place-items-center rounded-[22px]">
+          <span className="hero mb-6 grid h-16 w-16 place-items-center rounded-[14px]">
             <Ico icon={Lock1} size={30} color="var(--accent-ink)" />
           </span>
           <PinPad

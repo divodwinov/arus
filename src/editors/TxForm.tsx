@@ -10,7 +10,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useAccounts, useBalances, useCategories, useSetting } from '../hooks/data'
-import { KIND_ICON } from '../lib/accounts'
+import { AccountLogo } from '../components/ui/AccountLogo'
 import { compressImage, pickFile } from '../lib/files'
 import { formatRp } from '../lib/format'
 import { categoryIcon, Ico } from '../lib/icons'
@@ -161,7 +161,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
         />
 
         {opts.fromReceipt && (
-          <div className="flex items-start gap-3 rounded-[18px] bg-accent/10 px-4 py-3">
+          <div className="flex items-start gap-3 rounded-[12px] bg-accent/10 px-4 py-3">
             <Ico icon={ScanBarcode} size={22} color="var(--accent-ink)" className="mt-0.5 shrink-0" />
             <p className="text-[13px] leading-snug text-ink-2">
               <span className="font-semibold text-accent-ink">Filled from receipt.</span> Check the details before saving.
@@ -187,7 +187,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
 
         {/* amount */}
         <div className="py-2 text-center">
-          <p className={`num flex items-baseline justify-center gap-2 font-semibold tracking-[-0.02em] ${tone}`}>
+          <p className={`num flex items-baseline justify-center gap-2 font-bold tracking-[-0.02em] ${tone}`}>
             <span className="text-[22px] opacity-60">Rp</span>
             <span className={`text-[44px] leading-none ${amount ? '' : 'opacity-30'}`}>{amount.toLocaleString('en-US')}</span>
           </p>
@@ -244,7 +244,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
         {/* category / asset */}
         {mode !== 'transfer' && (
         <section>
-          <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">{mode === 'invest' ? 'Asset' : 'Category'}</p>
+          <p className="mb-2 px-1 text-[13px] text-ink-2">{mode === 'invest' ? 'Asset' : 'Category'}</p>
           <div className="flex flex-wrap gap-2">
             {mode === 'invest'
               ? assets.map((a) => {
@@ -303,7 +303,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
         <section className="flex items-center gap-3">
           {photoUrl ? (
             <div className="relative">
-              <img src={photoUrl} alt="Receipt" className="h-[72px] w-[72px] rounded-[16px] object-cover shadow-[0_6px_16px_-8px_rgba(16,20,43,0.4)]" />
+              <img src={photoUrl} alt="Receipt" className="h-[72px] w-[72px] rounded-[12px] object-cover shadow-[0_6px_16px_-8px_rgba(16,20,43,0.4)]" />
               <button
                 type="button"
                 aria-label="Remove photo"
@@ -321,7 +321,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
         </section>
 
         {init.ocrText && (
-          <details className="glass rounded-[18px] px-4 py-3 text-[13px] text-ink-2">
+          <details className="glass rounded-[12px] px-4 py-3 text-[13px] text-ink-2">
             <summary className="cursor-pointer font-medium text-ink">Scanned text</summary>
             <pre className="mt-2 max-h-56 overflow-auto font-[inherit] text-[12px] leading-relaxed whitespace-pre-wrap text-ink-2">{init.ocrText.trim()}</pre>
           </details>
@@ -358,7 +358,7 @@ function AccountPicker({
 }) {
   return (
     <section>
-      <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">{label}</p>
+      <p className="mb-2 px-1 text-[13px] text-ink-2">{label}</p>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {accounts.map((a) => (
           <button
@@ -366,12 +366,12 @@ function AccountPicker({
             type="button"
             aria-pressed={value === a.id}
             onClick={() => onChange(allowNone && value === a.id ? null : a.id)}
-            className={`flex min-h-12 shrink-0 items-center gap-2 rounded-[16px] border-[0.5px] py-1.5 pr-3.5 pl-2.5 text-left transition-colors ${
+            className={`flex min-h-12 shrink-0 items-center gap-2 rounded-[12px] border-[0.5px] py-1.5 pr-3.5 pl-2.5 text-left transition-colors ${
               value === a.id ? '' : 'glass border-transparent'
             }`}
             style={value === a.id ? { background: `${a.color}1F`, borderColor: `${a.color}80` } : undefined}
           >
-            <Ico icon={categoryIcon(KIND_ICON[a.kind])} size={20} color={a.color} />
+            <AccountLogo account={a} size={28} />
             <span className="leading-tight">
               <span className={`block text-[14px] font-medium ${value === a.id ? 'text-ink' : 'text-ink-2'}`}>{a.name}</span>
               <span className="num block text-[11px] text-ink-3">{formatRp(balances.get(a.id) ?? a.openingBalance)}</span>
@@ -381,7 +381,7 @@ function AccountPicker({
         <button
           type="button"
           onClick={onNew}
-          className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-dashed border-accent/50 px-3.5 text-[14px] font-medium text-accent-ink"
+          className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-[12px] border border-dashed border-accent/50 px-3.5 text-[14px] font-medium text-accent-ink"
         >
           <Ico icon={Add} size={18} variant="Linear" />
           {accounts.length ? 'New' : 'Add account'}

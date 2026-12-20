@@ -75,6 +75,8 @@ export interface Account {
   color: string
   /** saldo sebelum mulai mencatat di Arus */
   openingBalance: number
+  /** id di lib/brands untuk logo asli; kosong = tebak dari nama, '' = tanpa logo */
+  brand?: string
   order: number
   createdAt: number
   sample?: 0 | 1

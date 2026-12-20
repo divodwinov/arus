@@ -82,9 +82,9 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
     >
       <div className="space-y-5 px-5 pt-2 pb-8">
         {editing && (
-          <div className="hero rounded-[26px] p-5">
+          <div className="hero rounded-[18px] p-5">
             <p className="text-[13px] text-ink-2">{editing.name}</p>
-            <p className="num mt-1 text-[30px] leading-tight font-semibold">{formatRp(editing.value)}</p>
+            <p className="num mt-1 text-[30px] leading-tight font-bold">{formatRp(editing.value)}</p>
             <p className="num mt-0.5 text-[13px] text-ink-2">
               Cost {formatRp(editing.invested)}
               {editing.invested ? ` · ${gain >= 0 ? '+' : '−'}${formatPercent((Math.abs(editing.value - editing.invested) / editing.invested) * 100, 1)}` : ''}
@@ -141,7 +141,7 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
         </p>
 
         <section>
-          <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">Type</p>
+          <p className="mb-2 px-1 text-[13px] text-ink-2">Type</p>
           <div className="flex flex-wrap gap-2">
             {cats.map((c) => (
               <Chip key={c.id} label={c.name} icon={categoryIcon(c.icon)} color={c.color} selected={categoryId === c.id} onClick={() => setCategoryId(c.id)} />

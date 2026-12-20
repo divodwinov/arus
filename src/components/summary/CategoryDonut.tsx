@@ -101,7 +101,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
                   className="max-w-[118px] text-center"
                 >
                   <p className="truncate text-[12px] text-ink-2">{sel ? sel.name : type === 'expense' ? 'Total spent' : 'Total earned'}</p>
-                  <p className="num text-[18px] font-semibold text-ink">
+                  <p className="num text-[18px] font-bold text-ink">
                     <RollingNumber text={formatRpShort(sel ? sel.amount : total)} />
                   </p>
                   {sel && <p className="num text-[12px] text-ink-3">{formatPercent(sel.pct, 1)}</p>}
@@ -119,7 +119,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
                   <button
                     type="button"
                     onClick={() => toggle(k)}
-                    className={`-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-[18px] px-2 py-2 text-left transition-[opacity,background-color] ${
+                    className={`-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-[12px] px-2 py-2 text-left transition-[opacity,background-color] ${
                       selected === k ? 'bg-fill-soft' : ''
                     } ${dim ? 'opacity-45' : ''}`}
                   >
@@ -127,7 +127,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-[14px] font-medium text-ink">{s.name}</span>
-                        <span className="num shrink-0 text-[14px] font-semibold text-ink">{formatRp(s.amount)}</span>
+                        <span className="num shrink-0 text-[14px] font-bold text-ink">{formatRp(s.amount)}</span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2.5">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-soft">

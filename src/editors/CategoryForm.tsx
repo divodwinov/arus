@@ -74,7 +74,7 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
       }
     >
       <div className="space-y-5 px-5 pt-2 pb-8">
-        <div className="glass flex items-center gap-3 rounded-[22px] px-4 py-3">
+        <div className="glass flex items-center gap-3 rounded-[14px] px-4 py-3">
           <CategoryBadge icon={icon} color={color} size={48} />
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Category name" className="text-[18px]! font-semibold" />
         </div>
@@ -88,7 +88,7 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
         )}
 
         <section>
-          <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">Color</p>
+          <p className="mb-2 px-1 text-[13px] text-ink-2">Color</p>
           <div className="grid grid-cols-7 gap-2.5">
             {PALETTE.map((c) => (
               <button
@@ -115,15 +115,15 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
         </section>
 
         <section>
-          <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">Icon</p>
-          <div className="glass grid grid-cols-6 gap-1.5 rounded-[22px] p-2.5">
+          <p className="mb-2 px-1 text-[13px] text-ink-2">Icon</p>
+          <div className="glass grid grid-cols-6 gap-1.5 rounded-[14px] p-2.5">
             {Object.entries(CATEGORY_ICONS).map(([key, I]) => (
               <button
                 key={key}
                 type="button"
                 aria-label={key}
                 onClick={() => setIcon(key)}
-                className="grid aspect-square place-items-center rounded-[14px] transition-colors"
+                className="grid aspect-square place-items-center rounded-[10px] transition-colors"
                 style={icon === key ? { background: `${color}26`, boxShadow: `inset 0 0 0 1.5px ${color}` } : undefined}
               >
                 <Ico icon={I} size={24} color={icon === key ? color : 'var(--ink-2)'} variant={icon === key ? 'Bulk' : 'Linear'} />
@@ -133,8 +133,8 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
         </section>
 
         <section>
-          <p className="mb-2 px-1 text-[13px] font-medium text-ink-2">Detection keywords</p>
-          <div className="glass rounded-[22px] px-4">
+          <p className="mb-2 px-1 text-[13px] text-ink-2">Detection keywords</p>
+          <div className="glass rounded-[14px] px-4">
             <TextArea rows={3} value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="e.g. indomaret, alfamart, superindo" />
           </div>
           <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">Comma-separated. Used to pick this category automatically when a receipt mentions one of these words.</p>

@@ -7,10 +7,10 @@ import { initDatabase } from './db/seed'
 import { PhoneFrame } from './PhoneFrame'
 import { watchTheme } from './lib/theme'
 
-/** Tunggu Poppins termuat (maks 1,5 dtk) supaya tidak ada kilasan font sistem. */
+/** Tunggu Figtree termuat (maks 1,5 dtk) supaya tidak ada kilasan font sistem. */
 async function fontsReady() {
   const weights = ['400', '500', '600', '700']
-  const load = Promise.all(weights.map((w) => document.fonts.load(`${w} 16px Poppins`))).catch(() => undefined)
+  const load = Promise.all(weights.map((w) => document.fonts.load(`${w} 16px "Figtree Variable"`))).catch(() => undefined)
   await Promise.race([load, new Promise((r) => setTimeout(r, 1500))])
   document.documentElement.classList.add('fonts-ready')
 }

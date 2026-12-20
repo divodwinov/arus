@@ -11,7 +11,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 
 export function GlassCard({ children, padded = true, strong, hero, className = '', ...rest }: Props) {
   return (
-    <div className={`${hero ? 'hero' : strong ? 'glass-strong' : 'glass'} rounded-[28px] ${padded ? 'p-5' : ''} ${className}`} {...rest}>
+    <div className={`${hero ? 'hero' : strong ? 'glass-strong' : 'glass'} rounded-[18px] ${padded ? 'p-5' : ''} ${className}`} {...rest}>
       {children}
     </div>
   )

@@ -49,7 +49,7 @@ export function TxRow({
           {accountName ? ` · ${accountName}` : ''}
         </p>
       </div>
-      <span className={`num shrink-0 text-[15px] font-semibold ${COLOR[tx.type]}`}>
+      <span className={`num shrink-0 text-[15px] font-bold ${COLOR[tx.type]}`}>
         {PREFIX[tx.type]}
         {formatRp(tx.amount)}
       </span>
