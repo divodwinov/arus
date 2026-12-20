@@ -368,7 +368,11 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
   if (!assetHit) {
     for (const c of ctx.categories.filter((c) => c.type === 'asset')) {
       const kws = [c.name, ...c.keywords].map(words).filter((k) => k.length >= 3)
-      const k = kws.find((k) => t.includes(` ${k} `))
+      // a word that is part of an account ("dari bca") never names an asset type
+      const k = kws.find((k) => {
+        const at = t.indexOf(` ${k} `) + 1
+        return at > 0 && !mentions.some((m) => at >= m.start && at < m.end)
+      })
       const mine = ctx.assets.filter((a) => a.categoryId === c.id)
       if (k && mine.length === 1) {
         assetHit = { a: mine[0], n: k }
