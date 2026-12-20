@@ -221,3 +221,44 @@ export function assetSummary(input: Asset[], cats: Category[], cash = 0, goals =
     .sort((a, b) => b.value - a.value)
   return { value, invested, gain: value - invested, gainPct: invested ? ((value - invested) / invested) * 100 : null, groups, cash }
 }
+
+/* ---------- Cash flow (last N months) ---------- */
+
+export interface CashFlowMonth {
+  /** first day of the month */
+  start: Date
+  label: string
+  income: number
+  expense: number
+  net: number
+  /** net ÷ income, null without income */
+  rate: number | null
+  /** the month we're in (still running) */
+  current: boolean
+}
+
+/** Income, expenses and net for the last `n` calendar months, this month included (transfers & investments left out). */
+export function cashFlowMonths(txs: Pick<Transaction, 'type' | 'amount' | 'date'>[], now = new Date(), n = 6): CashFlowMonth[] {
+  const months: CashFlowMonth[] = []
+  for (let i = n - 1; i >= 0; i--) {
+    const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    months.push({ start, label: MONTH_SHORT[start.getMonth()], income: 0, expense: 0, net: 0, rate: null, current: i === 0 })
+  }
+  const first = months[0].start.getTime()
+  for (const t of txs) {
+    if (t.date < first || t.date > now.getTime()) continue
+    const d = new Date(t.date)
+    const i = (d.getFullYear() - months[0].start.getFullYear()) * 12 + d.getMonth() - months[0].start.getMonth()
+    const m = months[i]
+    if (!m) continue
+    if (t.type === 'income') m.income += t.amount
+    else if (t.type === 'expense') m.expense += t.amount
+  }
+  for (const m of months) {
+    m.net = m.income - m.expense
+    m.rate = m.income ? (m.net / m.income) * 100 : null
+  }
+  return months
+}
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

@@ -58,6 +58,8 @@ export interface ChatDraft {
   assetId: number | null
   /** deposit into / withdrawal from this savings goal */
   goalId: number | null
+  /** grams bought / sold (gold) */
+  units: number | null
   date: number
   /** "Yesterday", "Mon 14 Dec"… when the message moved the date */
   dateLabel: string | null
@@ -358,16 +360,31 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
   const cashAcc = ctx.accounts.find((a) => a.kind === 'cash')
 
   // investments: the message names one of your assets
-  const assetHit = ctx.assets
+  let assetHit = ctx.assets
     .map((a) => ({ a, n: words(a.name) }))
     .filter(({ n }) => n.length >= 3 && t.includes(` ${n} `))
     .sort((x, y) => y.n.length - x.n.length)[0]
+  // or by the asset type's keywords ("emas" → Gold) when you have exactly one asset of that type
+  if (!assetHit) {
+    for (const c of ctx.categories.filter((c) => c.type === 'asset')) {
+      const kws = [c.name, ...c.keywords].map(words).filter((k) => k.length >= 3)
+      const k = kws.find((k) => t.includes(` ${k} `))
+      const mine = ctx.assets.filter((a) => a.categoryId === c.id)
+      if (k && mine.length === 1) {
+        assetHit = { a: mine[0], n: k }
+        break
+      }
+    }
+  }
+  // "1 gram", "0,5 gr", "2.5g"
+  const gramM = /(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*(gram|gr|g)(?![\p{L}\p{N}])/u.exec(t)
 
   let type: TxType = 'expense'
   let accountId: number | null = null
   let toAccountId: number | null = null
   let assetId: number | null = null
   let goalId: number | null = null
+  let units: number | null = null
   const goalHit = findGoal(t, ctx.goals ?? [])
   const consumed: Span[] = [...when.spans]
   if (amount) consumed.push(amount)
@@ -406,6 +423,10 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
     assetId = assetHit.a.id
     accountId = mentions[0]?.account.id ?? null
     consumed.push(...mentions)
+    if (gramM) {
+      units = Math.round(Number(gramM[1].replace(',', '.')) * 1000) / 1000
+      consumed.push({ start: gramM.index, end: gramM.index + gramM[0].length })
+    }
   } else {
     // "transfer ke mama" with no account named is a normal expense
     // money that goes "ke <account>" / "masuk <account>" is coming in
@@ -457,6 +478,7 @@ export function parseChat(input: string, ctx: ChatCtx): ChatDraft {
     toAccountId,
     assetId,
     goalId,
+    units,
     date: when.date.getTime(),
     dateLabel: when.label,
     missing,

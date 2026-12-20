@@ -90,6 +90,7 @@ export function ChatSheet({ open, onClose, onEdit }: Props) {
       merchant,
       note: d.type === 'transfer' || asset ? (d.title && d.title !== 'Top up' ? d.title : '') : '',
       goalId: goal ? goal.id : undefined,
+      units: asset && d.units ? d.units : undefined,
       categoryId: d.type === 'transfer' || goal ? null : d.categoryId,
       assetId: asset ? asset.id : undefined,
       accountId: d.accountId,
@@ -300,7 +301,7 @@ function ConfirmCard({
           <p className="truncate text-[15px] font-semibold text-ink">{transfer ? `${from?.name ?? '?'} → ${to?.name ?? '?'}` : tx.merchant || cat.name}</p>
           <p className="truncate text-[12px] text-ink-3">
             {TYPE_LABEL[d.type]}
-            {goal ? ' · Savings goal' : asset ? ` · ${asset.name}` : !transfer ? ` · ${cat.name}` : ''}
+            {goal ? ' · Savings goal' : asset ? ` · ${asset.name}${d.units ? ` · ${d.units} g` : ''}` : !transfer ? ` · ${cat.name}` : ''}
           </p>
         </div>
         <p className={`num shrink-0 text-[17px] font-bold ${tone} ${d.amount ? '' : 'opacity-40'}`}>

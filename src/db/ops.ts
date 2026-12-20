@@ -1,3 +1,4 @@
+import { totalGrams } from '../lib/gold'
 import { db, type Account, type Asset, type Category, type Goal, type Transaction } from './db'
 
 /** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
@@ -19,14 +20,25 @@ async function applyToAsset(assetId: number | null | undefined, delta: number) {
     })
 }
 
+/** Gold tracked by gram: value = grams (before Arus + bought − sold) × price per gram. */
+export async function syncUnitAsset(assetId: number | null | undefined) {
+  if (!assetId) return
+  const a = await db.assets.get(assetId)
+  if (a?.unit !== 'gram') return
+  const txs = await db.transactions.where('assetId').equals(assetId).toArray()
+  await db.assets.update(assetId, { value: Math.round(totalGrams(a, txs) * (a.unitPrice ?? 0)) })
+}
+
 export type TxInput = Omit<Transaction, 'id'> & { id?: number }
 
 /** Create or update a transaction; keeps linked asset values in sync. */
 export function saveTransaction(input: TxInput): Promise<number> {
   return db.transaction('rw', db.transactions, db.assets, async () => {
+    let oldAsset: number | null | undefined
     if (input.id != null) {
       const old = await db.transactions.get(input.id)
       if (old) await applyToAsset(old.assetId, -assetDelta(old))
+      oldAsset = old?.assetId
     }
     const row = { ...input }
     if (row.type !== 'invest' && row.type !== 'withdraw') {
@@ -34,10 +46,13 @@ export function saveTransaction(input: TxInput): Promise<number> {
       row.goalId = undefined
     }
     if (row.goalId != null) row.assetId = undefined
+    if (row.assetId == null || !row.units) delete row.units
     if (row.type !== 'transfer') row.toAccountId = undefined
     else row.categoryId = null
     const id = (await db.transactions.put(row as Transaction)) as number
     await applyToAsset(row.assetId, assetDelta(row))
+    await syncUnitAsset(row.assetId)
+    if (oldAsset !== row.assetId) await syncUnitAsset(oldAsset)
     return id
   })
 }
@@ -49,6 +64,7 @@ export function deleteTransaction(id: number): Promise<Transaction | undefined> 
     if (!old) return undefined
     await applyToAsset(old.assetId, -assetDelta(old))
     await db.transactions.delete(id)
+    await syncUnitAsset(old.assetId)
     return old
   })
 }
@@ -79,11 +95,15 @@ export function reorderCategories(ids: number[]) {
 }
 
 export async function saveAsset(input: Omit<Asset, 'id'> & { id?: number }): Promise<number> {
-  if (input.id != null) {
-    await db.assets.update(input.id, input)
-    return input.id
-  }
-  return (await db.assets.add(input as Asset)) as number
+  return db.transaction('rw', db.assets, db.transactions, async () => {
+    let id: number
+    if (input.id != null) {
+      await db.assets.update(input.id, input)
+      id = input.id
+    } else id = (await db.assets.add(input as Asset)) as number
+    await syncUnitAsset(id)
+    return id
+  })
 }
 
 /** Delete an asset; its deposit/withdraw transactions are kept but unlinked. */

@@ -1,5 +1,7 @@
 import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Goal, type Transaction, type TxType } from './db'
 import { endOfMonth } from '../lib/goals'
+import { lotGrams } from '../lib/gold'
+import { syncUnitAsset } from './ops'
 import { DEFAULT_ASSET, defaultCategories } from './defaults'
 
 /** RNG deterministik supaya data contoh selalu sama. */
@@ -81,11 +83,15 @@ const ROWS: Row[] = [
   [2, 8, 11, 'Antam Gold', 'Gold', 'invest', 1_450_000, 1_450_000, '1 gram'],
 ]
 
+export const SAMPLE_GOLD = 'Antam Gold'
+export const SAMPLE_GOLD_GRAMS = 10
+export const SAMPLE_GOLD_PRICE = 1_564_000
+
 // [nama, kategori aset, nilai terkini, modal bersih, catatan]
 const ASSETS: [string, string, number, number, string?][] = [
   ['Emergency Fund', 'Savings', 14_250_000, 14_250_000, 'Blu saving pocket'],
   ['Mandiri Deposit', 'Time Deposits', 10_000_000, 10_000_000, '6-month term'],
-  ['Antam Gold', 'Gold', 15_640_000, 13_150_000, '10 grams'],
+  ['Antam Gold', 'Gold', 15_640_000, 13_150_000, 'Antam 1 g bars · buyback price'],
   ['BBCA', 'Stocks', 8_925_000, 8_100_000, '9 lot'],
   ['TLKM', 'Stocks', 3_120_000, 3_600_000, '12 lot'],
   ['Bibit · Money Market', 'Mutual Funds', 6_310_000, 6_000_000],
@@ -148,6 +154,8 @@ export function buildSampleTransactions(
         assetId: kindOf(type) === 'asset' ? (assetIdByName.get(merchant) ?? null) : undefined,
         accountId: accountIdByName.get(account) ?? null,
         toAccountId: route ? (accountIdByName.get(route[1]) ?? null) : undefined,
+        // each sample gold purchase is a 1 g bar
+        ...(merchant === SAMPLE_GOLD && type === 'invest' ? { units: 1 } : {}),
         source: 'manual',
         createdAt: date.getTime(),
         sample: 1,
@@ -165,6 +173,8 @@ function buildSampleAssets(categoryIdByKey: Map<string, number>, now = Date.now(
     invested,
     updatedAt: now,
     note,
+    // gold is tracked by gram: 10 g in total (the sample purchases are subtracted in insertSamples)
+    ...(name === SAMPLE_GOLD ? { unit: 'gram' as const, units: SAMPLE_GOLD_GRAMS, unitPrice: SAMPLE_GOLD_PRICE } : {}),
     sample: 1,
   }))
 }
@@ -244,6 +254,13 @@ async function insertSamples() {
   const assets = await db.assets.where('sample').equals(1).toArray()
   const assetIds = new Map(assets.map((a) => [a.name, a.id]))
   await db.transactions.bulkAdd(buildSampleTransactions(cats, assetIds, accountIds))
+  // sample gold: 10 g in total, part of it from the sample purchases
+  const gold = assets.find((a) => a.name === SAMPLE_GOLD)
+  if (gold) {
+    const txs = await db.transactions.where('assetId').equals(gold.id).toArray()
+    await db.assets.update(gold.id, { units: SAMPLE_GOLD_GRAMS - lotGrams(gold.id, txs) })
+    await syncUnitAsset(gold.id)
+  }
   await insertSampleGoals(accountIds)
 }
 

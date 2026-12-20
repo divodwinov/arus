@@ -38,6 +38,8 @@ export interface Transaction {
   assetId?: number | null
   /** only for invest/withdraw into a savings goal (then assetId is empty) */
   goalId?: number | null
+  /** grams bought (invest) or sold (withdraw), for assets tracked by weight */
+  units?: number
   /**
    * Rekening/e-wallet: sumber dana (expense, invest, transfer) atau tujuan (income, withdraw).
    * Kosong = "belum masuk rekening".
@@ -67,6 +69,12 @@ export interface Asset {
   /** kapan nilai terakhir diperbarui */
   updatedAt: number
   note?: string
+  /** 'gram' = tracked by weight (gold): value = grams × unitPrice */
+  unit?: 'gram'
+  /** grams held before Arus (not recorded on a transaction) */
+  units?: number
+  /** reference price per gram, set by hand */
+  unitPrice?: number
   sample?: 0 | 1
 }
 
@@ -176,6 +184,18 @@ export class ArusDB extends Dexie {
       .upgrade(async (tx) => {
         // add the sample goals (only if sample data is still there)
         if (await tx.table('transactions').where('sample').equals(1).count()) await tx.table('settings').put({ key: 'addSampleGoals', value: true })
+      })
+    // v6: gold by gram — the sample gold becomes 10 g at a price per gram, its sample purchases 1 g each
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        const gold = (await tx.table('assets').where('sample').equals(1).toArray()).find((a: Asset) => a.name === 'Antam Gold') as Asset | undefined
+        if (!gold) return
+        const price = 1_564_000
+        const buys = tx.table('transactions').filter((t: Transaction) => t.assetId === gold.id && t.type === 'invest' && t.sample === 1)
+        const n = await buys.count()
+        await buys.modify({ units: 1 })
+        await tx.table('assets').update(gold.id, { unit: 'gram', units: Math.max(10 - n, 0), unitPrice: price, value: 10 * price })
       })
   }
 }

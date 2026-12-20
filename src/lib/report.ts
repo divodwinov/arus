@@ -6,6 +6,7 @@ import { db, type Transaction } from '../db/db'
 import { computeBalances, KIND_LABEL } from './accounts'
 import { formatLongDate, formatPercent, formatRp, formatRpShort, formatTime, monthShort } from './format'
 import { goalProgress, goalSaved, STATUS_LABEL } from './goals'
+import { formatGrams } from './gold'
 import { previousRange, type Period } from './period'
 import { assetSummary, avgDailyExpense, byCategory, inRange, isDailyRange, largestExpense, pctChange, savingsRate, totals } from './stats'
 
@@ -321,7 +322,7 @@ export async function makeReportPdf(r: ReportData): Promise<{ blob: Blob; pages:
       body: r.assets.map((a) => {
         const gain = a.value - a.invested
         return [
-          pdfText(a.name),
+          pdfText(a.unit === 'gram' && a.unitPrice ? `${a.name} (${formatGrams(a.unitPrice ? a.value / a.unitPrice : 0)} @ ${formatRp(a.unitPrice)}/g)` : a.name),
           pdfText(a.categoryId != null ? (r.catName.get(a.categoryId)?.name ?? '') : ''),
           rp(a.invested),
           rp(a.value),

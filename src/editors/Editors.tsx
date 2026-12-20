@@ -196,6 +196,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         opts={asset.opts}
         onClose={closeAsset}
         onNewCategory={(onCreated) => openCatSlot({ type: 'asset', onCreated })}
+        onOpenTx={(t) => {
+          closeAsset()
+          openTxSlot({ tx: t })
+        }}
         onMove={(a, dir) => {
           closeAsset()
           openTxSlot({ prefill: { type: dir, assetId: a.id, categoryId: a.categoryId, merchant: a.name } })

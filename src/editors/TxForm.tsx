@@ -13,6 +13,7 @@ import { useAccounts, useBalances, useCategories, useSetting } from '../hooks/da
 import { AccountPicker } from '../components/AccountPicker'
 import { compressImage, pickFile } from '../lib/files'
 import { formatRp } from '../lib/format'
+import { isByGram, parseGrams } from '../lib/gold'
 import { categoryIcon, Ico } from '../lib/icons'
 
 export interface TxOpenOpts {
@@ -58,6 +59,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
   const [date, setDate] = useState(dateStr(initDate))
   const [time, setTime] = useState(timeStr(initDate))
   const [note, setNote] = useState(init.note ?? '')
+  const [gramsText, setGramsText] = useState(init.units ? String(init.units) : '')
   const [photo, setPhoto] = useState<Blob | undefined>(init.photo)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const accounts = useAccounts()
@@ -78,6 +80,8 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
 
   const amount = Number(digits) || 0
   const asset = assets.find((a) => a.id === assetId)
+  const byGram = mode === 'invest' && isByGram(asset)
+  const grams = byGram ? parseGrams(gramsText) : 0
   const fromAcc = accounts.find((a) => a.id === accountId)
   const toAcc = accounts.find((a) => a.id === toAccountId)
   const valid =
@@ -105,6 +109,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
       note: note.trim(),
       categoryId: mode === 'invest' ? (asset?.categoryId ?? null) : mode === 'transfer' ? null : categoryId,
       assetId: mode === 'invest' ? assetId : undefined,
+      units: grams || undefined,
       accountId: fromAcc ? fromAcc.id : null,
       toAccountId: mode === 'transfer' ? toAcc!.id : undefined,
       photo,
@@ -193,11 +198,39 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
           </p>
           {mode === 'invest' && asset && (
             <p className="num mt-1.5 text-[12px] text-ink-3">
-              {asset.name} {formatRp(asset.value)} → {formatRp(asset.value + (dir === 'invest' ? amount : -amount) - (editing && editing.assetId === asset.id ? (editing.type === 'invest' ? editing.amount : -editing.amount) : 0))}
+              {asset.name} {formatRp(asset.value)} →{' '}
+              {formatRp(
+                byGram
+                  ? // gold: value moves by grams × price per gram, not by what was paid
+                    asset.value + Math.round(((dir === 'invest' ? grams : -grams) - (editing && editing.assetId === asset.id && editing.units ? (editing.type === 'invest' ? editing.units : -editing.units) : 0)) * (asset.unitPrice ?? 0))
+                  : asset.value + (dir === 'invest' ? amount : -amount) - (editing && editing.assetId === asset.id ? (editing.type === 'invest' ? editing.amount : -editing.amount) : 0),
+              )}
             </p>
           )}
         </div>
         <Keypad onKey={(k) => setDigits((d) => applyKey(d, k))} />
+
+        {byGram && (
+          <FieldGroup>
+            <FieldRow label={dir === 'invest' ? 'Grams bought' : 'Grams sold'}>
+              <span className="flex items-center gap-1.5">
+                <TextInput
+                  inputMode="decimal"
+                  value={gramsText}
+                  onChange={(e) => setGramsText(e.target.value.replace(/[^\d.,]/g, ''))}
+                  placeholder="e.g. 1 or 0.5"
+                  className="num"
+                />
+                <span className="text-[16px] text-ink-3">g</span>
+              </span>
+            </FieldRow>
+            {grams > 0 && amount > 0 && (
+              <p className="num py-2.5 text-[13px] text-ink-2">
+                {formatRp(Math.round(amount / grams))} per gram{asset?.unitPrice ? ` · price now ${formatRp(asset.unitPrice)}/g` : ''}
+              </p>
+            )}
+          </FieldGroup>
+        )}
 
         {/* account(s) */}
         {mode === 'transfer' ? (

@@ -34,10 +34,10 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ## 📱 Tampilan
 
-| | Summary | Grafik | Activity | Kalender | Assets | Target tabungan | Categories | Settings | Tambah transaksi | Quick add |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-goal.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> | <img src="docs/screenshots/light-quick-add.png" width="120"/> |
-| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-goal.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> | <img src="docs/screenshots/dark-quick-add.png" width="120"/> |
+| | Summary | Grafik | Cash flow | Activity | Kalender | Assets | Target tabungan | Emas per gram | Categories | Settings | Tambah transaksi | Quick add |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Light** | <img src="docs/screenshots/light-summary.png" width="120"/> | <img src="docs/screenshots/light-charts.png" width="120"/> | <img src="docs/screenshots/light-cashflow.png" width="120"/> | <img src="docs/screenshots/light-activity.png" width="120"/> | <img src="docs/screenshots/light-calendar.png" width="120"/> | <img src="docs/screenshots/light-assets.png" width="120"/> | <img src="docs/screenshots/light-goal.png" width="120"/> | <img src="docs/screenshots/light-gold.png" width="120"/> | <img src="docs/screenshots/light-categories.png" width="120"/> | <img src="docs/screenshots/light-settings.png" width="120"/> | <img src="docs/screenshots/light-add-transaction.png" width="120"/> | <img src="docs/screenshots/light-quick-add.png" width="120"/> |
+| **Dark** | <img src="docs/screenshots/dark-summary.png" width="120"/> | <img src="docs/screenshots/dark-charts.png" width="120"/> | <img src="docs/screenshots/dark-cashflow.png" width="120"/> | <img src="docs/screenshots/dark-activity.png" width="120"/> | <img src="docs/screenshots/dark-calendar.png" width="120"/> | <img src="docs/screenshots/dark-assets.png" width="120"/> | <img src="docs/screenshots/dark-goal.png" width="120"/> | <img src="docs/screenshots/dark-gold.png" width="120"/> | <img src="docs/screenshots/dark-categories.png" width="120"/> | <img src="docs/screenshots/dark-settings.png" width="120"/> | <img src="docs/screenshots/dark-add-transaction.png" width="120"/> | <img src="docs/screenshots/dark-quick-add.png" width="120"/> |
 
 ---
 
@@ -58,9 +58,16 @@ buka aset → kategori → ganti ke **Dark mode**.
   bar komposisi per jenis aset.
 - **Cumulative trend**: grafik area pemasukan vs pengeluaran kumulatif per hari
   (otomatis jadi grafik batang per bulan bila rentangnya lebih dari 62 hari), tooltip kaca saat disentuh.
+- **Cash flow · 6 months**: pemasukan, pengeluaran & net 6 bulan terakhir (termasuk bulan ini, ditandai *so far*),
+  selalu 6 bulan tanpa tergantung periode yang dipilih. Tampilan **Chart** (batang In/Out + garis Net) atau **Table**
+  (per bulan dengan savings rate, plus baris *Average* & *Total*); pilihan tampilan tersimpan.
 - **By category**: donut Out/In, tap irisan untuk melihat nilainya, top 5 kategori + *See all*.
 - **Statistik**: rata-rata belanja per hari, jumlah transaksi, pengeluaran terbesar, savings rate + penilaian.
 - **Recent**: 5 transaksi terakhir + *See all*.
+- **PDF report** (ikon dokumen di kanan atas): laporan A4 lengkap untuk **periode yang dipilih**, dibuat di HP tanpa upload:
+  cash balance, income, expenses, net & savings rate vs periode sebelumnya, grafik per hari/bulan, pengeluaran & pemasukan
+  per kategori, total wealth, saldo tiap rekening, target tabungan, investasi (emas lengkap dengan gram & harga/gram),
+  dan semua transaksi periode itu. Tombol **Share / save PDF** membuka share sheet iOS (Save to Files, WhatsApp, dll.).
 - **Pemilih periode**: default *bulan ini s.d. hari ini*; tab **Quick** (Today, Last 7/30 days, Last month,
   Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
 
@@ -148,6 +155,11 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
   penarikan = *Withdraw*.
 - Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
 - Total aset, total modal, gain/loss keseluruhan.
+- **Emas per gram**: nyalakan **Track in grams** (otomatis menyala untuk jenis *Gold*), isi **gram** dan **harga per gram**
+  (mis. harga buyback hari ini). Nilai = gram × harga/gram, jadi cukup update harganya saat harga emas berubah.
+  Setiap **Deposit** mencatat gram yang dibeli (`Grams bought`) dan menampilkan harga per gram yang kamu bayar;
+  daftar **Purchases & sales** menunjukkan tiap pembelian dengan harga beli/gram, nilainya hari ini dan untung/ruginya,
+  plus rata-rata harga beli. Juga bisa lewat chat: `beli emas 1 gram 1,5jt dari bca`, `jual emas 0,5 gr 790rb masuk jago`.
 
 ### 8. Categories
 - Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
@@ -156,7 +168,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
 
 ### 9. Settings
-- **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
+- **Appearance**: Light / Dark (default Light, tanpa kedipan putih saat buka).
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
 - **Data**: **Backup JSON** (termasuk foto, rekening & target tabungan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
@@ -215,10 +227,11 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 | Animasi | framer-motion |
 | Data | Dexie 4 (IndexedDB) + `useLiveQuery` |
 | Grafik | Recharts 3 |
+| PDF | jsPDF + jspdf-autotable (dimuat saat membuat laporan) |
 | OCR | Tesseract.js 7 (`ind` + `eng`), di-host sendiri di `/tesseract` |
 | PWA | vite-plugin-pwa (Workbox, `generateSW`), @vite-pwa/assets-generator |
-| Ikon & font | iconsax-react, @fontsource/poppins |
-| Test | Vitest (42 tes parser struk) |
+| Ikon & font | iconsax-react, @fontsource-variable/figtree, logo bank/e-wallet asli |
+| Test | Vitest (123 tes: parser struk, parser chat, saldo, target tabungan, emas, cash flow) |
 | Hosting | Cloudflare Pages |
 
 ---

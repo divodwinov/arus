@@ -1,13 +1,15 @@
 import { Add, MoneyRecive, MoneySend, Trash } from 'iconsax-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import type { Asset } from '../db/db'
+import { db, type Asset, type Transaction } from '../db/db'
 import { deleteAsset, saveAsset } from '../db/ops'
 import { Chip } from '../components/ui/Chip'
-import { FieldGroup, FieldRow, MoneyInput, PillButton, TextInput } from '../components/ui/Form'
+import { FieldGroup, FieldRow, MoneyInput, PillButton, TextInput, Toggle } from '../components/ui/Form'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useCategories } from '../hooks/data'
-import { formatPercent, formatRp } from '../lib/format'
+import { formatPercent, formatRp, relativeDay } from '../lib/format'
+import { formatGrams, holdings, isByGram, lotGrams, parseGrams, round3 } from '../lib/gold'
 import { categoryIcon, Ico } from '../lib/icons'
 
 export interface AssetOpenOpts {
@@ -21,9 +23,13 @@ interface Props {
   onClose: () => void
   onMove: (asset: Asset, dir: 'invest' | 'withdraw') => void
   onNewCategory: (onCreated: (id: number) => void) => void
+  /** open one of its deposits / withdrawals */
+  onOpenTx: (tx: Transaction) => void
 }
 
-export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props) {
+const NO_TXS: Transaction[] = []
+
+export function AssetForm({ open, opts, onClose, onMove, onNewCategory, onOpenTx }: Props) {
   const toast = useToast()
   const editing = opts.asset
   const cats = useCategories().filter((c) => c.type === 'asset')
@@ -34,9 +40,31 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
   const [costTouched, setCostTouched] = useState(!!editing)
   const [note, setNote] = useState(editing?.note ?? '')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // gold by gram
+  const txs = useLiveQuery(() => (editing ? db.transactions.where('assetId').equals(editing.id).toArray() : NO_TXS), [editing?.id], NO_TXS)
+  const live = useLiveQuery(() => (editing ? db.assets.get(editing.id) : undefined), [editing?.id]) ?? editing
+  const [byGram, setByGram] = useState(isByGram(editing))
+  const [gramTouched, setGramTouched] = useState(!!editing)
+  const lots = editing ? lotGrams(editing.id, txs) : 0
+  const [gramsText, setGramsText] = useState(editing && isByGram(editing) ? String(round3((editing.units ?? 0) + 0)) : '')
+  const [gramsInit, setGramsInit] = useState(false)
+  if (editing && isByGram(editing) && !gramsInit && txs !== NO_TXS) {
+    // show the total held (before Arus + bought − sold) once the history has loaded
+    setGramsInit(true)
+    setGramsText(String(round3((editing.units ?? 0) + lots)))
+  }
+  const [price, setPrice] = useState(editing?.unitPrice ?? 0)
+  const grams = parseGrams(gramsText)
+  const gramValue = Math.round(grams * price)
+  const pickCategory = (id: number) => {
+    setCategoryId(id)
+    if (!gramTouched) setByGram(cats.find((c) => c.id === id)?.name.toLowerCase() === 'gold')
+  }
 
-  const valid = name.trim().length > 0
-  const gain = value - invested
+  const valid = name.trim().length > 0 && (!byGram || grams > 0 || lots > 0)
+  const shown = live ?? editing
+  const gain = (shown?.value ?? value) - (shown?.invested ?? invested)
+  const h = live && isByGram(live) ? holdings(live, txs) : null
 
   const save = async () => {
     if (!valid) return
@@ -44,15 +72,18 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
       id: editing?.id,
       name: name.trim(),
       categoryId,
-      value,
-      invested,
+      value: byGram ? gramValue : value,
+      invested: byGram && !costTouched ? gramValue : invested,
       note: note.trim() || undefined,
+      unit: byGram ? 'gram' : undefined,
+      units: byGram ? round3(grams - lots) : undefined,
+      unitPrice: byGram ? price : undefined,
       updatedAt: Date.now(),
       sample: editing?.sample,
     })
     onClose()
     if (!editing) opts.onCreated?.(id)
-    toast({ message: `${editing ? 'Updated' : 'Added'} · ${name.trim()} · ${formatRp(value)}` })
+    toast({ message: `${editing ? 'Updated' : 'Added'} · ${name.trim()} · ${formatRp(byGram ? gramValue : value)}` })
   }
 
   const remove = async () => {
@@ -84,11 +115,16 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
         {editing && (
           <div className="hero rounded-[18px] p-5">
             <p className="text-[13px] text-ink-2">{editing.name}</p>
-            <p className="num mt-1 text-[30px] leading-tight font-bold">{formatRp(editing.value)}</p>
+            <p className="num mt-1 text-[30px] leading-tight font-bold">{formatRp(shown!.value)}</p>
             <p className="num mt-0.5 text-[13px] text-ink-2">
-              Cost {formatRp(editing.invested)}
-              {editing.invested ? ` · ${gain >= 0 ? '+' : '−'}${formatPercent((Math.abs(editing.value - editing.invested) / editing.invested) * 100, 1)}` : ''}
+              Cost {formatRp(shown!.invested)}
+              {shown!.invested ? ` · ${gain >= 0 ? '+' : '−'}${formatPercent((Math.abs(gain) / shown!.invested) * 100, 1)}` : ''}
             </p>
+            {h && (
+              <p className="num mt-0.5 text-[13px] text-ink-2">
+                {formatGrams(h.grams)} × {formatRp(h.price)}/g · avg buy {formatRp(h.avgCost)}/g
+              </p>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -114,15 +150,37 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
           <FieldRow label="Name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bitcoin, BBCA, BCA Savings" />
           </FieldRow>
-          <FieldRow label={editing ? 'Value now' : 'Value'}>
-            <MoneyInput
-              value={value}
-              onChange={(v) => {
-                setValue(v)
-                if (!costTouched) setInvested(v)
-              }}
-            />
-          </FieldRow>
+          {byGram ? (
+            <>
+              <FieldRow label="Grams owned">
+                <span className="flex items-center gap-1.5">
+                  <TextInput inputMode="decimal" value={gramsText} onChange={(e) => setGramsText(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="0" className="num" />
+                  <span className="text-[16px] text-ink-3">g</span>
+                </span>
+              </FieldRow>
+              <FieldRow label="Price / gram">
+                <MoneyInput value={price} onChange={setPrice} />
+              </FieldRow>
+              <FieldRow label="Value now">
+                <p className="num py-2.5 text-[16px] text-ink">
+                  {formatRp(gramValue)}
+                  <span className="block text-[12px] text-ink-3">
+                    {formatGrams(grams)} × {formatRp(price)}
+                  </span>
+                </p>
+              </FieldRow>
+            </>
+          ) : (
+            <FieldRow label={editing ? 'Value now' : 'Value'}>
+              <MoneyInput
+                value={value}
+                onChange={(v) => {
+                  setValue(v)
+                  if (!costTouched) setInvested(v)
+                }}
+              />
+            </FieldRow>
+          )}
           <FieldRow label="Cost">
             <MoneyInput
               value={invested}
@@ -137,18 +195,71 @@ export function AssetForm({ open, opts, onClose, onMove, onNewCategory }: Props)
           </FieldRow>
         </FieldGroup>
         <p className="-mt-3 px-1 text-[12px] leading-relaxed text-ink-3">
-          Update "Value now" whenever the market price changes. Deposits and withdrawals adjust value and cost automatically.
+          {byGram
+            ? `Update "Price / gram" when the gold price changes (e.g. the buyback price). Each deposit records the grams you bought${lots ? ` — ${formatGrams(lots)} so far` : ''}.`
+            : 'Update "Value now" whenever the market price changes. Deposits and withdrawals adjust value and cost automatically.'}
         </p>
+
+        <div className="glass flex items-center gap-3 rounded-[14px] px-4 py-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] text-ink">Track in grams</p>
+            <p className="text-[12px] text-ink-3">For gold: value = grams × price per gram</p>
+          </div>
+          <Toggle
+            checked={byGram}
+            label="Track in grams"
+            onChange={(v) => {
+              setGramTouched(true)
+              setByGram(v)
+              if (v && !price && grams === 0 && value) setGramsText('')
+            }}
+          />
+        </div>
+
+        {h && h.lots.length > 0 && (
+          <section>
+            <p className="mb-1 px-1 text-[13px] text-ink-2">Purchases & sales</p>
+            <div className="glass divide-y divide-hairline rounded-[14px] px-4">
+              {h.lots.map((l) => (
+                <button key={l.tx.id} type="button" onClick={() => onOpenTx(txs.find((t) => t.id === l.tx.id)!)} className="flex min-h-[56px] w-full items-center gap-3 py-2 text-left">
+                  <div className="min-w-0 flex-1">
+                    <p className="num truncate text-[14px] font-medium text-ink">
+                      {l.tx.type === 'invest' ? 'Bought' : 'Sold'} {formatGrams(l.grams)} · {formatRp(l.pricePerGram)}/g
+                    </p>
+                    <p className="num truncate text-[12px] text-ink-3">
+                      {relativeDay(l.tx.date)} · {formatRp(l.tx.amount)}
+                    </p>
+                  </div>
+                  {l.tx.type === 'invest' && (
+                    <div className="shrink-0 text-right">
+                      <p className="num text-[14px] font-bold text-ink">{formatRp(l.valueNow)}</p>
+                      <p className={`num text-[12px] font-medium ${l.gain >= 0 ? 'text-income-ink' : 'text-expense-ink'}`}>
+                        {l.gain >= 0 ? '+' : '−'}
+                        {formatPercent(Math.abs(l.gainPct), 1)}
+                      </p>
+                    </div>
+                  )}
+                </button>
+              ))}
+              {h.openingGrams > 0 && (
+                <div className="flex min-h-[48px] items-center justify-between py-2 text-[14px]">
+                  <span className="text-ink-2">Held before Arus</span>
+                  <span className="num font-medium text-ink">{formatGrams(h.openingGrams)}</span>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         <section>
           <p className="mb-2 px-1 text-[13px] text-ink-2">Type</p>
           <div className="flex flex-wrap gap-2">
             {cats.map((c) => (
-              <Chip key={c.id} label={c.name} icon={categoryIcon(c.icon)} color={c.color} selected={categoryId === c.id} onClick={() => setCategoryId(c.id)} />
+              <Chip key={c.id} label={c.name} icon={categoryIcon(c.icon)} color={c.color} selected={categoryId === c.id} onClick={() => pickCategory(c.id)} />
             ))}
             <button
               type="button"
-              onClick={() => onNewCategory(setCategoryId)}
+              onClick={() => onNewCategory(pickCategory)}
               className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-accent/50 px-3.5 text-[14px] font-medium text-accent-ink"
             >
               <Ico icon={Add} size={18} variant="Linear" />

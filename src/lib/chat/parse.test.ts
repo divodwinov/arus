@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_EXPENSE, DEFAULT_INCOME } from '../../db/defaults'
+import { DEFAULT_ASSET, DEFAULT_EXPENSE, DEFAULT_INCOME } from '../../db/defaults'
 import { parseChat, splitChat, type ChatCtx } from './parse'
 
-const categories = [...DEFAULT_EXPENSE, ...DEFAULT_INCOME].map((c, i) => ({ ...c, id: i + 1 }))
+const categories = [...DEFAULT_EXPENSE, ...DEFAULT_INCOME, ...DEFAULT_ASSET].map((c, i) => ({ ...c, id: i + 1 }))
 const cat = (name: string) => categories.find((c) => c.name === name)!.id
 
 // Sunday 20 December 2026, 17:40
@@ -18,6 +18,7 @@ const ctx: ChatCtx = {
   assets: [
     { id: 10, name: 'Bitcoin', categoryId: 99 },
     { id: 11, name: 'BBCA', categoryId: 98 },
+    { id: 12, name: 'Antam Gold', categoryId: cat('Gold') },
   ],
   goals: [
     { id: 20, name: 'Trip to Japan' },
@@ -175,5 +176,13 @@ describe('savings goals', () => {
   it('only when the message is about saving', () => {
     expect(p('beli laptop 12jt')).toMatchObject({ type: 'expense', goalId: null })
     expect(p('nabung 500rb')).toMatchObject({ goalId: null })
+  })
+})
+
+describe('gold by gram', () => {
+  it('finds the gold asset by name or by "emas", with grams', () => {
+    expect(p('beli emas 1 gram 1,5jt dari bca')).toMatchObject({ type: 'invest', assetId: 12, units: 1, amount: 1_500_000, accountId: 1 })
+    expect(p('beli antam 2,5 gr 3.9jt')).toMatchObject({ type: 'invest', assetId: 12, units: 2.5, amount: 3_900_000 })
+    expect(p('jual emas 0.5g 790rb masuk jago')).toMatchObject({ type: 'withdraw', assetId: 12, units: 0.5, accountId: 2 })
   })
 })

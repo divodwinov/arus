@@ -29,7 +29,7 @@ export async function exportCsv() {
   const assetName = new Map(assets.map((a) => [a.id, a.name]))
   const pad = (n: number) => String(n).padStart(2, '0')
   const rows = [
-    ['Date', 'Time', 'Type', 'Amount (IDR)', 'Category', 'Merchant', 'Note', 'Account', 'To account', 'Asset', 'Savings goal', 'Source'],
+    ['Date', 'Time', 'Type', 'Amount (IDR)', 'Category', 'Merchant', 'Note', 'Account', 'To account', 'Asset', 'Grams', 'Savings goal', 'Source'],
     ...txs.map((t) => {
       const d = new Date(t.date)
       return [
@@ -43,6 +43,7 @@ export async function exportCsv() {
         acc(t.accountId),
         t.type === 'transfer' ? acc(t.toAccountId) : '',
         t.assetId != null ? (assetName.get(t.assetId) ?? '') : '',
+        t.units ?? '',
         t.goalId != null ? (goalName.get(t.goalId) ?? '') : '',
         t.source,
       ]

@@ -10,6 +10,7 @@ import { QuickActions, type QuickAction } from '../components/summary/QuickActio
 import { StatGrid } from '../components/summary/StatGrid'
 import { TrendChart } from '../components/summary/TrendChart'
 import { ChatBar } from '../components/ChatBar'
+import { CashFlowCard } from '../components/summary/CashFlowCard'
 import { ReportSheet } from '../components/ReportSheet'
 import { IconButton } from '../components/ui/IconButton'
 import { GoalsCard } from '../components/GoalRow'
@@ -107,6 +108,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
         <GoalsCard onSeeAll={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
+        <CashFlowCard />
         <CategoryDonut type={donutType} onTypeChange={setDonutType} slices={slices} />
         <StatGrid
           avgDaily={avgDailyExpense(data.t, period, now)}
