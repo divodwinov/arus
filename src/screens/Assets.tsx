@@ -1,27 +1,38 @@
-import { EmptyWallet } from 'iconsax-react'
+import { Add, ArrowSwapHorizontal, EmptyWallet, Warning2 } from 'iconsax-react'
 import { useMemo, useState } from 'react'
 import { db, type Asset } from '../db/db'
+import { assignUnlinked } from '../db/ops'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
+import { Chip } from '../components/ui/Chip'
 import { GlassCard } from '../components/ui/GlassCard'
-import { useCachedLiveQuery, useCashBalance, useCategories } from '../hooks/data'
+import { RollingNumber } from '../components/ui/RollingNumber'
+import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
+import { useToast } from '../components/ui/Toast'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories } from '../hooks/data'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
-import { RollingNumber } from '../components/ui/RollingNumber'
-import { StartingCashSheet } from '../editors/StartingCashSheet'
+import { KIND_ICON, KIND_LABEL } from '../lib/accounts'
 import { formatPercent, formatRp } from '../lib/format'
-import { Ico } from '../lib/icons'
+import { categoryIcon, Ico } from '../lib/icons'
 import { assetSummary, CASH_ASSET_ID } from '../lib/stats'
 
 const EMPTY: Asset[] = []
 
 export function Assets() {
-  const { openAsset } = useEditors()
-  const [startOpen, setStartOpen] = useState(false)
+  const { openAsset, openAccount, openTx } = useEditors()
+  const toast = useToast()
   const assets = useCachedLiveQuery('assets', () => db.assets.toArray(), [], EMPTY)
   const categories = useCategories()
-  const cash = useCashBalance()
+  const accounts = useAccounts()
+  const balances = useBalances()
+  const cash = balances.total
   const s = useMemo(() => assetSummary(assets, categories, cash), [assets, categories, cash])
-  const up = s.gain >= 0
+  const investGroups = s.groups.filter((g) => g.category.id !== CASH_ASSET_ID)
+  const investValue = investGroups.reduce((n, g) => n + g.value, 0)
+  const investCost = investGroups.reduce((n, g) => n + g.invested, 0)
+  const investGain = investValue - investCost
+  const up = investGain >= 0
+  const [assignOpen, setAssignOpen] = useState(false)
 
   return (
     <div className="space-y-5">
@@ -31,43 +42,122 @@ export function Assets() {
       </header>
 
       <GlassCard>
-        <p className="text-[14px] font-medium text-ink-2">Total assets</p>
+        <p className="text-[14px] font-medium text-ink-2">Total wealth</p>
         <p className="num mt-1 text-[34px] leading-tight font-semibold tracking-[-0.02em] text-ink">
           <RollingNumber text={formatRp(s.value)} />
         </p>
+        <p className="mt-0.5 text-[13px] text-ink-3">
+          {accounts.length} account{accounts.length === 1 ? '' : 's'} · {assets.length} investment{assets.length === 1 ? '' : 's'}
+        </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <div className="rounded-[20px] bg-tile p-3">
-            <p className="text-[13px] text-ink-2">Cost</p>
+            <p className="text-[13px] text-ink-2">Bank & e-wallet</p>
             <p className="num mt-1 truncate text-[16px] font-semibold text-ink">
-              <RollingNumber text={formatRp(s.invested)} />
+              <RollingNumber text={formatRp(cash)} />
             </p>
           </div>
           <div className="rounded-[20px] bg-tile p-3">
-            <p className="text-[13px] text-ink-2">Gain / loss</p>
-            <p className={`num mt-1 truncate text-[16px] font-semibold ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
-              <RollingNumber text={`${up ? '+' : '−'}${formatRp(Math.abs(s.gain))}`} />
+            <p className="text-[13px] text-ink-2">Investments</p>
+            <p className="num mt-1 truncate text-[16px] font-semibold text-ink">
+              <RollingNumber text={formatRp(investValue)} />
             </p>
-            {s.gainPct !== null && (
-              <p className={`num text-[12px] ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
+            {investCost > 0 && (
+              <p className={`num truncate text-[12px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
                 {up ? '+' : '−'}
-                {formatPercent(s.gainPct, 1)}
+                {formatPercent((Math.abs(investGain) / investCost) * 100, 1)} vs cost
               </p>
             )}
           </div>
         </div>
       </GlassCard>
 
-      {s.groups.length === 0 ? (
+      {/* accounts */}
+      <section>
+        <div className="mb-2 flex items-center gap-2 px-1">
+          <h2 className="flex-1 text-[17px] font-semibold text-ink">Bank & e-wallet</h2>
+          {accounts.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => openTx({ prefill: { type: 'transfer' } })}
+              className="glass flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-accent-ink"
+            >
+              <Ico icon={ArrowSwapHorizontal} size={16} variant="Linear" />
+              Transfer
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openAccount()}
+            className="glass flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-accent-ink"
+          >
+            <Ico icon={Add} size={16} variant="Linear" />
+            Add
+          </button>
+        </div>
+        <GlassCard padded={false} className="divide-y divide-hairline px-4">
+          {accounts.length === 0 && (
+            <button type="button" onClick={() => openAccount()} className="flex w-full items-center gap-3 py-4 text-left">
+              <CategoryBadge icon="Bank" color="#22B5C9" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium text-ink">Add your first account</p>
+                <p className="text-[12px] text-ink-3">BCA, Jago, GoPay, cash… each with its own balance</p>
+              </div>
+            </button>
+          )}
+          {accounts.map((a) => {
+            const bal = balances.byAccount.get(a.id) ?? a.openingBalance
+            return (
+              <button
+                type="button"
+                key={a.id}
+                onClick={() => openAccount({ account: a })}
+                className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left"
+              >
+                <CategoryBadge icon={KIND_ICON[a.kind]} color={a.color} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-medium text-ink">{a.name}</p>
+                  <p className="truncate text-[12px] text-ink-3">{KIND_LABEL[a.kind]}</p>
+                </div>
+                <p className={`num shrink-0 text-[15px] font-semibold ${bal < 0 ? 'text-expense-ink' : 'text-ink'}`}>{formatRp(bal)}</p>
+              </button>
+            )
+          })}
+          {balances.unlinkedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => (accounts.length ? setAssignOpen(true) : openAccount())}
+              className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left"
+            >
+              <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#F2A20C1F]">
+                <Ico icon={Warning2} size={22} color="#D98E04" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium text-ink">Not in an account</p>
+                <p className="truncate text-[12px] text-ink-3">
+                  {balances.unlinkedCount} transaction{balances.unlinkedCount === 1 ? '' : 's'} · tap to assign
+                </p>
+              </div>
+              <p className={`num shrink-0 text-[15px] font-semibold ${balances.unlinked < 0 ? 'text-expense-ink' : 'text-ink'}`}>
+                {formatRp(balances.unlinked)}
+              </p>
+            </button>
+          )}
+        </GlassCard>
+      </section>
+
+      {/* investments */}
+      <h2 className="px-1 pt-2 text-[17px] font-semibold text-ink">Investments</h2>
+      {investGroups.length === 0 ? (
         <GlassCard className="flex flex-col items-center gap-2 py-10 text-ink-3">
           <Ico icon={EmptyWallet} size={30} color="var(--ink-3)" />
-          <p className="text-[14px]">No assets yet</p>
+          <p className="text-[14px]">No investments yet</p>
         </GlassCard>
       ) : (
-        s.groups.map((g) => (
+        investGroups.map((g) => (
           <section key={String(g.category.id)}>
             <div className="mb-2 flex items-center gap-2.5 px-1">
               <CategoryBadge icon={g.category.icon} color={g.category.color} size={30} />
-              <h2 className="flex-1 text-[15px] font-semibold text-ink">{g.category.name}</h2>
+              <h3 className="flex-1 text-[15px] font-semibold text-ink">{g.category.name}</h3>
               <span className="num text-[14px] font-medium text-ink-2">{formatRp(g.value)}</span>
             </div>
             <GlassCard padded={false} className="divide-y divide-hairline px-4">
@@ -79,22 +169,14 @@ export function Assets() {
                   <button
                     type="button"
                     key={a.id}
-                    onClick={() =>
-                      a.id === CASH_ASSET_ID
-                        ? setStartOpen(true)
-                        : openAsset({ asset: assets.find((x) => x.id === a.id) })
-                    }
+                    onClick={() => openAsset({ asset: assets.find((x) => x.id === a.id) })}
                     className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-[15px] font-medium text-ink">
-                        {a.name}
-                        {a.id === CASH_ASSET_ID && (
-                          <span className="rounded-full bg-accent/12 px-1.5 py-px text-[10px] font-semibold text-accent-ink">AUTO</span>
-                        )}
-                      </p>
+                      <p className="truncate text-[15px] font-medium text-ink">{a.name}</p>
                       <p className="num truncate text-[12px] text-ink-3">
-                        {a.id === CASH_ASSET_ID ? 'Starting cash + income − expenses − investments' : `Cost ${formatRp(a.invested)}${a.note ? ` · ${a.note}` : ''}`}
+                        Cost {formatRp(a.invested)}
+                        {a.note ? ` · ${a.note}` : ''}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -115,10 +197,40 @@ export function Assets() {
       )}
 
       <p className="px-1 text-[13px] leading-relaxed text-ink-3">
-        Total assets include your cash balance, which updates automatically from every transaction. Tap Cash balance to set
-        your starting cash; tap any other asset to deposit, withdraw or update its market value.
+        Account balances update automatically from every transaction linked to them. Tap an investment to deposit, withdraw or
+        update its market value.
       </p>
-      <StartingCashSheet open={startOpen} onClose={() => setStartOpen(false)} />
+
+      <Sheet
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        label="Assign transactions"
+        header={<SheetHeader left={<SheetTextButton onClick={() => setAssignOpen(false)}>Cancel</SheetTextButton>} title="Not in an account" />}
+      >
+        <div className="space-y-4 px-5 pt-2 pb-8">
+          <p className="text-[14px] leading-relaxed text-ink-2">
+            {balances.unlinkedCount === 1
+              ? '1 transaction isn’t linked to an account yet. Move it to:'
+              : `${balances.unlinkedCount} transactions aren’t linked to an account yet. Move them all to:`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {accounts.map((a) => (
+              <Chip
+                key={a.id}
+                label={a.name}
+                icon={categoryIcon(KIND_ICON[a.kind])}
+                color={a.color}
+                onClick={async () => {
+                  const n = await assignUnlinked(a.id)
+                  setAssignOpen(false)
+                  toast({ message: `${n} transaction${n === 1 ? '' : 's'} moved to ${a.name}` })
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-[12px] leading-relaxed text-ink-3">You can also open any transaction and pick its account one by one.</p>
+        </div>
+      </Sheet>
     </div>
   )
 }

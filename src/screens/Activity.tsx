@@ -1,23 +1,24 @@
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { Add, CloseCircle, Note, SearchNormal1, Trash } from 'iconsax-react'
 import { useMemo, useRef, useState } from 'react'
-import { db, type Category, type Transaction } from '../db/db'
+import { db, type Account, type Category, type Transaction } from '../db/db'
 import { deleteTransaction, saveTransaction } from '../db/ops'
 import { TxRow } from '../components/TxRow'
 import { GlassCard } from '../components/ui/GlassCard'
 import { useToast } from '../components/ui/Toast'
 import { useEditors } from '../editors/context'
-import { useCategories, useCachedLiveQuery } from '../hooks/data'
+import { useAccounts, useCategories, useCachedLiveQuery } from '../hooks/data'
 import { formatDayHeading, formatRp, relativeDay } from '../lib/format'
 import { Ico } from '../lib/icons'
 import { spring } from '../lib/motion'
 
-type Filter = 'all' | 'expense' | 'income' | 'invest'
+type Filter = 'all' | 'expense' | 'income' | 'invest' | 'transfer'
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'expense', label: 'Expenses' },
   { value: 'income', label: 'Income' },
   { value: 'invest', label: 'Investments' },
+  { value: 'transfer', label: 'Transfers' },
 ]
 const EMPTY: Transaction[] = []
 const PAGE = 40
@@ -28,6 +29,8 @@ export function Activity() {
   const txs = useCachedLiveQuery('all-txs', () => db.transactions.orderBy('date').reverse().toArray(), [], EMPTY)
   const categories = useCategories()
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
+  const accounts = useAccounts()
+  const accMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [limit, setLimit] = useState(PAGE)
@@ -39,14 +42,16 @@ export function Activity() {
       if (filter === 'invest' ? t.type !== 'invest' && t.type !== 'withdraw' : filter !== 'all' && t.type !== filter) return false
       if (!q) return true
       const cat = t.categoryId != null ? catMap.get(t.categoryId)?.name : 'uncategorized'
+      const acc = [t.accountId, t.toAccountId].map((id) => (id != null ? (accMap.get(id)?.name ?? '') : '')).join(' ')
       return (
+        acc.toLowerCase().includes(q) ||
         t.merchant.toLowerCase().includes(q) ||
         (cat ?? '').toLowerCase().includes(q) ||
         t.note.toLowerCase().includes(q) ||
         (qDigits.length >= 2 && String(Math.round(t.amount)).includes(qDigits))
       )
     })
-  }, [txs, query, filter, catMap])
+  }, [txs, query, filter, catMap, accMap])
 
   const groups = useMemo(() => groupByDay(filtered.slice(0, limit)), [filtered, limit])
 
@@ -115,6 +120,7 @@ export function Activity() {
                     <SwipeRow
                       tx={t}
                       category={t.categoryId != null ? catMap.get(t.categoryId) : undefined}
+                      accounts={accMap}
                       onOpen={() => openTx({ tx: t })}
                       onDelete={() => remove(t)}
                     />
@@ -159,7 +165,19 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
 const ACTION_W = 88
 
 /** Row that reveals a Delete button when swiped left. */
-function SwipeRow({ tx, category, onOpen, onDelete }: { tx: Transaction; category?: Category; onOpen: () => void; onDelete: () => void }) {
+function SwipeRow({
+  tx,
+  category,
+  accounts,
+  onOpen,
+  onDelete,
+}: {
+  tx: Transaction
+  category?: Category
+  accounts: Map<number, Account>
+  onOpen: () => void
+  onDelete: () => void
+}) {
   const x = useMotionValue(0)
   const actionW = useTransform(x, (v) => Math.max(0, -v))
   const isOpen = useRef(false)
@@ -203,7 +221,7 @@ function SwipeRow({ tx, category, onOpen, onDelete }: { tx: Transaction; categor
           }
         }}
       >
-        <TxRow tx={tx} category={category} onClick={onOpen} showDay={false} />
+        <TxRow tx={tx} category={category} accounts={accounts} onClick={onOpen} showDay={false} />
       </motion.div>
     </div>
   )

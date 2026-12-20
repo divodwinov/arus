@@ -1,14 +1,32 @@
 import { MoneyRecive, MoneySend, Strongbox } from 'iconsax-react'
 import type { ReactNode } from 'react'
+import type { Account } from '../../db/db'
+import { KIND_ICON, type Balances } from '../../lib/accounts'
 import { formatPercent, formatRp } from '../../lib/format'
-import { Ico } from '../../lib/icons'
+import { categoryIcon, Ico } from '../../lib/icons'
 import { pctChange, savingsRate, type Totals } from '../../lib/stats'
 import { GlassCard } from '../ui/GlassCard'
 import { RollingNumber } from '../ui/RollingNumber'
 import { Delta } from './Delta'
 
 /** Hero: liquid cash on hand (all time) + this period's income, expenses and savings. */
-export function BalanceCard({ cash, curr, prev }: { cash: number; curr: Totals; prev: Totals }) {
+export function BalanceCard({
+  cash,
+  curr,
+  prev,
+  accounts = [],
+  balances,
+  onOpenAccount,
+  onOpenAccounts,
+}: {
+  cash: number
+  curr: Totals
+  prev: Totals
+  accounts?: Account[]
+  balances?: Balances
+  onOpenAccount?: (a: Account) => void
+  onOpenAccounts?: () => void
+}) {
   const rate = savingsRate(curr)
   const neg = cash < 0
   const abs = Math.abs(Math.round(cash)).toLocaleString('en-US')
@@ -41,6 +59,40 @@ export function BalanceCard({ cash, curr, prev }: { cash: number; curr: Totals; 
         </span>{' '}
         net this period
       </p>
+
+      {/* every account at a glance */}
+      {(accounts.length > 0 || !!balances?.unlinkedCount) && (
+        <div className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+          {accounts.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => onOpenAccount?.(a)}
+              className="hero-tile flex shrink-0 items-center gap-2 rounded-[16px] py-2 pr-3.5 pl-2.5 text-left"
+            >
+              <span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: `${a.color}26` }}>
+                <Ico icon={categoryIcon(KIND_ICON[a.kind])} size={16} color={a.color} />
+              </span>
+              <span className="leading-tight">
+                <span className="block text-[12px] text-ink-2">{a.name}</span>
+                <span className="num block text-[13px] font-semibold text-ink">{formatRp(balances?.byAccount.get(a.id) ?? a.openingBalance)}</span>
+              </span>
+            </button>
+          ))}
+          {!!balances?.unlinkedCount && (
+            <button
+              type="button"
+              onClick={onOpenAccounts}
+              className="hero-tile flex shrink-0 items-center rounded-[16px] px-3.5 py-2 text-left leading-tight"
+            >
+              <span>
+                <span className="block text-[12px] text-ink-2">Not in an account</span>
+                <span className="num block text-[13px] font-semibold text-ink">{formatRp(balances.unlinked)}</span>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <Pill

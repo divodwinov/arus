@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { db, type Category } from '../db/db'
+import { db, type Account, type Category } from '../db/db'
+import { computeBalances, type Balances } from '../lib/accounts'
 
 const EMPTY: Category[] = []
 
@@ -17,33 +18,37 @@ export function useCachedLiveQuery<T>(key: string, query: () => Promise<T> | T, 
   return v
 }
 
-/** Adjust a remembered value right away (e.g. cash after changing the starting balance). */
-export function patchCache<T>(key: string, fn: (v: T) => T) {
-  if (cache.has(key)) cache.set(key, fn(cache.get(key) as T))
-}
-
 export function useCategories(): Category[] {
   return useCachedLiveQuery('categories', () => db.categories.orderBy('order').toArray(), [], EMPTY)
 }
 
-/**
- * Cash on hand (liquid money: wallet + bank), computed automatically:
- * starting cash + income − expenses − investment deposits + investment withdrawals.
- */
-export function useCashBalance(): number {
+const EMPTY_ACCOUNTS: Account[] = []
+const EMPTY_BALANCES: Balances = { byAccount: new Map(), unlinked: 0, unlinkedCount: 0, total: 0 }
+
+/** Bank, e-wallet and cash accounts, in the user's order. */
+export function useAccounts(): Account[] {
+  return useCachedLiveQuery('accounts', () => db.accounts.orderBy('order').toArray(), [], EMPTY_ACCOUNTS)
+}
+
+/** Live balance of every account + money not linked to an account. */
+export function useBalances(): Balances {
   return useCachedLiveQuery(
-    'cash',
+    'balances',
     async () => {
-      let cash = Number((await db.settings.get('openingCash'))?.value ?? 0) || 0
-      await db.transactions.each((t) => {
-        if (t.type === 'income' || t.type === 'withdraw') cash += t.amount
-        else cash -= t.amount
-      })
-      return cash
+      const [accounts, txs] = await Promise.all([db.accounts.toArray(), db.transactions.toArray()])
+      return computeBalances(accounts, txs)
     },
     [],
-    0,
+    EMPTY_BALANCES,
   )
+}
+
+/**
+ * Cash on hand (all liquid money: every account + anything not linked to one), computed automatically:
+ * starting balances + income − expenses − investment deposits + investment withdrawals.
+ */
+export function useCashBalance(): number {
+  return useBalances().total
 }
 
 export function useCategoryMap(): Map<number, Category> {

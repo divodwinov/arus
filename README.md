@@ -44,13 +44,15 @@ buka aset → kategori → ganti ke **Dark mode**.
 ## ✨ Fitur
 
 ### 1. Summary (dashboard)
-- **Cash balance**: uang cair yang kamu pegang (dompet + rekening) =
-  *saldo awal + semua pemasukan − pengeluaran − setor investasi + tarik investasi*. Berkurang setiap kali belanja.
+- **Cash balance**: jumlah semua rekening & e-wallet (+ transaksi yang belum masuk rekening) =
+  *saldo awal tiap rekening + pemasukan − pengeluaran − setor investasi + tarik investasi*. Transfer antar rekening tidak mengubahnya.
+- **Strip rekening**: saldo tiap rekening (BCA, Jago, GoPay, Cash…) bisa digeser; tap untuk membuka rekeningnya.
+  Ada penanda **Not in an account** bila masih ada transaksi tanpa rekening.
 - Di bawahnya: **net periode ini** (pemasukan − pengeluaran) + label **Saved / Deficit %** (savings rate).
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi periode ini + persentase dari pemasukan.
 - **Quick actions**: *Receipt* (foto struk), *Screenshot* (bukti transfer/e-wallet), *Manual*.
-- **Total assets · as of today**: nilai semua aset (termasuk saldo cash otomatis), untung/rugi vs modal,
+- **Total wealth · as of today**: semua rekening + semua investasi, untung/rugi vs modal,
   bar komposisi per jenis aset.
 - **Cumulative trend**: grafik area pemasukan vs pengeluaran kumulatif per hari
   (otomatis jadi grafik batang per bulan bila rentangnya lebih dari 62 hari), tooltip kaca saat disentuh.
@@ -62,12 +64,15 @@ buka aset → kategori → ganti ke **Dark mode**.
 
 ### 2. Activity
 - Semua transaksi dikelompokkan per hari dengan total bersih harian.
-- **Pencarian** (merchant, catatan, kategori, atau nominal) + filter **All / Expenses / Income / Investments**.
+- **Pencarian** (merchant, catatan, kategori, nama rekening, atau nominal) + filter **All / Expenses / Income / Investments / Transfers**.
+- Tiap baris menampilkan rekeningnya (mis. *Food & Drinks · GoPay*); transfer tampil sebagai **BCA → GoPay** dan tidak dihitung ke total harian.
 - **Swipe kiri untuk hapus** dengan tombol yang melebar mengikuti jari + **Undo** di toast.
 - Tap transaksi untuk edit; *Show more* per 40 item agar tetap ringan.
 
 ### 3. Tambah / edit transaksi
-- Tipe **Expense / Income / Invest** (Invest punya sub-pilihan **Deposit / Withdraw**).
+- Tipe **Expense / Income / Invest / Transfer** (Invest punya sub-pilihan **Deposit / Withdraw**).
+- Pilihan rekening **Paid from / Received in** berupa kartu kecil berisi saldo; default = rekening terakhir dipakai.
+- **Transfer** antar rekening (mis. top up GoPay dari BCA, tarik tunai): pilih *From* & *To*, plus pratinjau saldo sesudahnya.
 - **Keypad besar** khusus angka (termasuk `000`), nominal tampil besar dengan pemisah ribuan.
 - Chip kategori (atau chip aset untuk Invest) + tombol **New** untuk membuat kategori/aset tanpa keluar form.
 - Merchant/sumber, tanggal, jam, catatan, **lampiran foto** (dikompresi otomatis).
@@ -85,17 +90,21 @@ buka aset → kategori → ganti ke **Dark mode**.
   - **Merchant**: daftar merchant terkenal, label "Pembayaran ke / Merchant", atau baris teratas yang bermakna.
   - **Jenis**: deteksi pemasukan (mis. "transfer masuk", "diterima dari").
   - **Kategori otomatis** dari kata kunci tiap kategori (bisa diedit).
+- **Rekening otomatis**: jika nama rekeningmu (mis. *GoPay*, *BCA*) muncul di struk/screenshot, transaksi langsung ditautkan ke rekening itu.
 - Form terisi otomatis dengan banner *Filled from receipt*, info field yang tidak ditemukan, dan teks hasil scan.
 - Opsi **Auto-save after scan** (langsung tersimpan + toast *Edit*). Scan bisa dibatalkan kapan saja.
 - Data OCR (±8 MB) diunduh sekali lalu di-cache → scan berikutnya **jalan offline**.
 
-### 5. Assets & investasi
-- Aset per jenis: Savings, Time Deposits, Gold, Stocks, Mutual Funds, Crypto, Bonds & SBN, Property, Other
+### 5. Assets: rekening, e-wallet & investasi
+- **Total wealth** = semua rekening + semua investasi, dengan rincian *Bank & e-wallet* vs *Investments*.
+- **Bank & e-wallet**: daftar rekening (jenis **Bank / E-wallet / Cash**, warna, saldo awal) dengan saldo yang
+  dihitung otomatis dari transaksi. Tap rekening untuk edit, **Transfer**, atau tambah transaksi dari rekening itu.
+  Hapus rekening → transaksinya tetap ada, hanya jadi *Not in an account*.
+- **Not in an account**: transaksi lama yang belum punya rekening; tap untuk memindahkan semuanya ke satu rekening sekaligus.
+- Investasi per jenis: Savings, Time Deposits, Gold, Stocks, Mutual Funds, Crypto, Bonds & SBN, Property, Other
   (jenis bisa ditambah sendiri).
 - **Model terhubung**: setoran ke aset = transaksi *Invest → Deposit* (cash berkurang, nilai & modal aset bertambah);
   penarikan = *Withdraw*.
-- **Cash balance (AUTO)** dihitung otomatis: saldo awal + pemasukan − pengeluaran − setoran + penarikan.
-  Tap baris ini untuk mengisi **Starting cash** (saldo awal sebelum mulai mencatat).
 - Per aset: nilai sekarang, modal (cost), untung/rugi %, catatan; tombol **Deposit / Withdraw** di kartu aset.
 - Total aset, total modal, gain/loss keseluruhan.
 
@@ -109,7 +118,8 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **Appearance**: System / Light / Dark (System mengikuti setelan iPhone, tanpa kedipan putih saat buka).
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
-- **Data**: **Starting cash** (saldo awal), **Backup JSON** (termasuk foto), **Restore**, **Export CSV** (siap dibuka di Excel/Sheets),
+- **Data**: **Backup JSON** (termasuk foto & rekening), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),
+  **Export CSV** (dengan kolom *Account* & *To account*, siap dibuka di Excel/Sheets),
   hapus semua transaksi.
 - **Sample data**: muat / hapus data contoh (data milikmu tidak ikut terhapus).
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
@@ -183,13 +193,14 @@ src/
 │   ├── summary/          # BalanceCard, AssetCard, TrendChart, CategoryDonut, StatGrid, PeriodPicker…
 │   ├── ui/               # Sheet, Keypad, SegmentedControl, TabBar, Toast, RollingNumber, Form…
 │   ├── LockScreen.tsx, PinPad.tsx, UpdatePrompt.tsx
-├── editors/              # TxForm, AssetForm, CategoryForm, ScanSheet + context
+├── editors/              # TxForm, AccountForm, AssetForm, CategoryForm, ScanSheet + context
 ├── db/                   # skema Dexie, operasi (ops.ts), kategori default, data contoh
-├── hooks/                # useCategories, useCashBalance, useSetting, cache live query
+├── hooks/                # useAccounts, useBalances, useCategories, useSetting, cache live query
 └── lib/
     ├── receipt/          # parse.ts (total/tanggal/merchant), categorize.ts, parse.test.ts
     ├── ocr.ts            # worker Tesseract + pra-proses gambar
-    ├── stats.ts          # totals, tren, kategori, ringkasan aset
+    ├── accounts.ts       # saldo per rekening, transfer, cocokkan rekening dari teks (+ tes)
+    ├── stats.ts          # totals, tren, kategori, ringkasan kekayaan
     ├── period.ts         # rentang periode & periode sebelumnya
     ├── backup.ts         # backup/restore JSON & export CSV
     ├── theme.ts          # System/Light/Dark
@@ -227,7 +238,8 @@ npx wrangler@4 pages deploy dist --project-name arus-keuangan --branch main
 1. Buka <https://arus-keuangan.pages.dev> di **Safari**.
 2. **Share** → **Add to Home Screen** → **Add**.
 3. Buka dari ikon di Home Screen, lalu lakukan satu kali scan selagi online agar OCR siap dipakai offline.
-4. Settings → **Remove sample data**, lalu Settings → **Starting cash** untuk mengisi saldo awal, dan mulai catat data sendiri.
+4. Settings → **Remove sample data**, lalu tab **Assets → Bank & e-wallet → Add** untuk menambah rekening & saldo awalnya,
+   dan mulai catat data sendiri.
 
 ---
 

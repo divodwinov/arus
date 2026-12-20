@@ -28,7 +28,7 @@ export function totals(txs: Transaction[]): Totals {
     else if (t.type === 'invest') invested += t.amount
     else if (t.type === 'withdraw') invested -= t.amount
   }
-  return { income, expense, invested, net: income - expense, count: txs.length }
+  return { income, expense, invested, net: income - expense, count: txs.reduce((n, t) => (t.type === 'transfer' ? n : n + 1), 0) }
 }
 
 export function inRange(txs: Transaction[], r: Range): Transaction[] {
@@ -182,22 +182,19 @@ export interface AssetSummary {
   cash: number
 }
 
-/** Adds an automatic "Cash balance" entry to the Savings category so total assets include cash. */
+/** The automatic "Bank & e-wallet" group: all account balances, so total wealth includes liquid money. */
+export const ACCOUNTS_GROUP = { id: CASH_ASSET_ID, name: 'Bank & e-wallet', icon: 'Bank', color: '#22B5C9' }
+
+/** Investments + an automatic entry for liquid money (accounts), grouped by asset category. */
 export function assetSummary(input: Asset[], cats: Category[], cash = 0): AssetSummary {
-  const savings =
-    cats.find((c) => c.type === 'asset' && c.name === 'Savings') ??
-    [...cats].filter((c) => c.type === 'asset').sort((a, b) => a.order - b.order)[0]
   const assets: Asset[] = cash
-    ? [
-        ...input,
-        { id: CASH_ASSET_ID, name: 'Cash balance', categoryId: savings?.id ?? null, value: cash, invested: cash, updatedAt: Date.now(), note: 'Auto · from your transactions' },
-      ]
+    ? [...input, { id: CASH_ASSET_ID, name: 'Bank & e-wallet', categoryId: CASH_ASSET_ID, value: cash, invested: cash, updatedAt: Date.now(), note: 'Auto' }]
     : input
   const map = new Map<number | null, AssetGroup>()
   let value = 0
   let invested = 0
   for (const a of assets) {
-    const c = cats.find((x) => x.id === a.categoryId)
+    const c = a.categoryId === CASH_ASSET_ID ? ACCOUNTS_GROUP : cats.find((x) => x.id === a.categoryId)
     const key = c ? c.id : null
     let g = map.get(key)
     if (!g) {

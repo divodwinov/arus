@@ -1,4 +1,4 @@
-import { db, getSetting, setSetting, type Asset, type Transaction, type TxType } from './db'
+import { db, getSetting, setSetting, type Account, type AccountKind, type Asset, type Transaction, type TxType } from './db'
 import { DEFAULT_ASSET, defaultCategories } from './defaults'
 
 /** RNG deterministik supaya data contoh selalu sama. */
@@ -66,7 +66,13 @@ const ROWS: Row[] = [
   [2, 19, 16, 'Laundry Bersih', 'Home & Living', 'expense', 48_000, 48_000],
 
   // tabungan & investasi (merchant = nama aset)
-  [-1, 2, 9, 'BCA Savings', 'Savings', 'invest', 1_500_000, 1_500_000, 'Start-of-month savings'],
+  [-1, 2, 9, 'Emergency Fund', 'Savings', 'invest', 1_500_000, 1_500_000, 'Start-of-month savings'],
+
+  // transfers between accounts (merchant = route, see TRANSFER_ROUTE)
+  [-1, 1, 12, 'Top up GoPay', '', 'transfer', 400_000, 400_000],
+  [-1, 15, 19, 'Top up GoPay', '', 'transfer', 300_000, 300_000],
+  [-1, 2, 17, 'ATM withdrawal', '', 'transfer', 500_000, 500_000],
+  [-1, 3, 10, 'Move to Jago', '', 'transfer', 600_000, 600_000, 'Monthly bills pocket'],
   [-1, 3, 12, 'Bibit · Money Market', 'Mutual Funds', 'invest', 500_000, 500_000, 'Auto-debit'],
   [0, 20, 21, 'Bitcoin', 'Crypto', 'invest', 500_000, 500_000],
   [1, 12, 10, 'BBCA', 'Stocks', 'invest', 1_000_000, 1_000_000, '1 lot'],
@@ -76,7 +82,7 @@ const ROWS: Row[] = [
 
 // [nama, kategori aset, nilai terkini, modal bersih, catatan]
 const ASSETS: [string, string, number, number, string?][] = [
-  ['BCA Savings', 'Savings', 14_250_000, 14_250_000, 'Emergency fund'],
+  ['Emergency Fund', 'Savings', 14_250_000, 14_250_000, 'Blu saving pocket'],
   ['Mandiri Deposit', 'Time Deposits', 10_000_000, 10_000_000, '6-month term'],
   ['Antam Gold', 'Gold', 15_640_000, 13_150_000, '10 grams'],
   ['BBCA', 'Stocks', 8_925_000, 8_100_000, '9 lot'],
@@ -86,11 +92,36 @@ const ASSETS: [string, string, number, number, string?][] = [
   ['Ethereum', 'Crypto', 1_380_000, 1_350_000, 'Pintu'],
 ]
 
+// [name, kind, color, starting balance]
+const ACCOUNTS: [string, AccountKind, string, number][] = [
+  ['BCA', 'bank', '#1F6FD1', 3_500_000],
+  ['Jago', 'bank', '#F2A20C', 900_000],
+  ['GoPay', 'ewallet', '#00A5CF', 150_000],
+  ['Cash', 'cash', '#2BB673', 250_000],
+]
+
+const TRANSFER_ROUTE: Record<string, [string, string]> = {
+  'Top up GoPay': ['BCA', 'GoPay'],
+  'ATM withdrawal': ['BCA', 'Cash'],
+  'Move to Jago': ['BCA', 'Jago'],
+}
+
+/** Which sample account paid / received each sample transaction. */
+function sampleAccount(merchant: string, cat: string, type: TxType): string {
+  if (type === 'income') return cat === 'Freelance & Projects' ? 'Jago' : 'BCA'
+  if (type === 'invest' || type === 'withdraw') return type === 'withdraw' ? 'Jago' : 'BCA'
+  if (/kopi|starbucks|gofood|gojek|grab|indomaret|alfamart|kitabisa|cgv/i.test(merchant)) return 'GoPay'
+  if (/warung|bakso|martabak|pasar|laundry|apotek|pertamina/i.test(merchant)) return 'Cash'
+  if (cat === 'Online Shopping' || cat === 'Entertainment' || cat === 'Bills & Utilities') return 'Jago'
+  return 'BCA'
+}
+
 const kindOf = (t: TxType) => (t === 'invest' || t === 'withdraw' ? 'asset' : t)
 
 export function buildSampleTransactions(
   categoryIdByKey: Map<string, number>,
   assetIdByName: Map<string, number>,
+  accountIdByName: Map<string, number> = new Map(),
   now = new Date(),
 ): Omit<Transaction, 'id'>[] {
   const rand = mulberry32(2026)
@@ -104,6 +135,8 @@ export function buildSampleTransactions(
       const date = new Date(monthStart.getFullYear(), monthStart.getMonth(), d, hour, Math.floor(rand() * 60))
       const amount = min === max ? min : Math.round((min + rand() * (max - min)) / 500) * 500
       if (date > now) continue
+      const route = TRANSFER_ROUTE[merchant]
+      const account = route ? route[0] : sampleAccount(merchant, cat, type)
       out.push({
         amount,
         type,
@@ -112,6 +145,8 @@ export function buildSampleTransactions(
         note: note ?? '',
         categoryId: categoryIdByKey.get(`${kindOf(type)}:${cat}`) ?? null,
         assetId: kindOf(type) === 'asset' ? (assetIdByName.get(merchant) ?? null) : undefined,
+        accountId: accountIdByName.get(account) ?? null,
+        toAccountId: route ? (accountIdByName.get(route[1]) ?? null) : undefined,
         source: 'manual',
         createdAt: date.getTime(),
         sample: 1,
@@ -138,17 +173,30 @@ async function categoryMap() {
   return new Map(cats.map((c) => [`${c.type}:${c.name}`, c.id]))
 }
 
+function buildSampleAccounts(now = Date.now()): Omit<Account, 'id'>[] {
+  return ACCOUNTS.map(([name, kind, color, openingBalance], order) => ({ name, kind, color, openingBalance, order, createdAt: now, sample: 1 }))
+}
+
 async function insertSamples() {
   const cats = await categoryMap()
+  // reuse an account with the same name if the user already has one
+  const existing = await db.accounts.toArray()
+  const order0 = existing.reduce((m, a) => Math.max(m, a.order + 1), 0)
+  const toAdd = buildSampleAccounts()
+    .filter((a) => !existing.some((e) => e.name.toLowerCase() === a.name.toLowerCase()))
+    .map((a, i) => ({ ...a, order: order0 + i }))
+  await db.accounts.bulkAdd(toAdd)
+  const accounts = await db.accounts.toArray()
+  const accountIds = new Map(accounts.map((a) => [a.name, a.id]))
   await db.assets.bulkAdd(buildSampleAssets(cats))
   const assets = await db.assets.where('sample').equals(1).toArray()
   const assetIds = new Map(assets.map((a) => [a.name, a.id]))
-  await db.transactions.bulkAdd(buildSampleTransactions(cats, assetIds))
+  await db.transactions.bulkAdd(buildSampleTransactions(cats, assetIds, accountIds))
 }
 
 /** Dipanggil sekali saat aplikasi dibuka. */
 export async function initDatabase() {
-  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings], async () => {
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.settings, db.accounts], async () => {
     if ((await db.categories.count()) === 0) {
       await db.categories.bulkAdd(defaultCategories())
     } else if ((await db.categories.where('type').equals('asset').count()) === 0) {
@@ -159,19 +207,33 @@ export async function initDatabase() {
     if (!initialized) {
       await insertSamples()
       await setSetting('initialized', true)
+    } else if (await getSetting('rebuildSamples', false)) {
+      // after an upgrade that changed the sample data's shape
+      await insertSamples()
     }
+    await db.settings.delete('rebuildSamples')
   })
 }
 
 export async function loadSampleData() {
   await clearSampleData()
-  await db.transaction('rw', [db.categories, db.transactions, db.assets], insertSamples)
+  await db.transaction('rw', [db.categories, db.transactions, db.assets, db.accounts], insertSamples)
 }
 
 export async function clearSampleData(): Promise<number> {
-  return db.transaction('rw', [db.transactions, db.assets], async () => {
+  return db.transaction('rw', [db.transactions, db.assets, db.accounts], async () => {
     const n = await db.transactions.where('sample').equals(1).delete()
     await db.assets.where('sample').equals(1).delete()
+    // sample accounts the user has started using become their own; the rest go
+    const used = new Set<number>()
+    await db.transactions.each((t) => {
+      if (t.accountId != null) used.add(t.accountId)
+      if (t.toAccountId != null) used.add(t.toAccountId)
+    })
+    for (const a of await db.accounts.where('sample').equals(1).toArray()) {
+      if (used.has(a.id)) await db.accounts.update(a.id, { sample: 0, openingBalance: 0 })
+      else await db.accounts.delete(a.id)
+    }
     return n
   })
 }

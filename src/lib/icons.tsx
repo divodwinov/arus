@@ -1,5 +1,5 @@
 import {
-  Airplane, Award, Bag2, Bank, Bitcoin, Book, Briefcase, Brush, Building, Buildings, Bus, Cake, Card, Car,
+  Airplane, ArrowSwapHorizontal, Award, Bag2, Bank, Bitcoin, Book, Briefcase, Brush, Building, Buildings, Bus, Cake, Card, Car,
   Category, ChartCircle, Coffee, Coin1, Courthouse, Cup, DollarCircle, Driving, Electricity, EmptyWallet,
   Ethereum, Flash, Game, GasStation, Gift, Global, Happyemoji, Health, Heart, Home2, Hospital, Lamp, Magicpen,
   Mobile, MoneyRecive, Moneys, Monitor, Music, PercentageCircle, Pet, PresentionChart, Profile2User, Receipt1,
@@ -40,7 +40,7 @@ export const CATEGORY_ICONS: Record<string, Icon> = {
   Health, Hospital, Heart, Weight,
   Teacher, Book, Award,
   Home2, Lamp, Brush, Building, Buildings,
-  Card, Bank, Wallet, EmptyWallet, Moneys, MoneyRecive, DollarCircle, Coin1, Strongbox, SecuritySafe,
+  Card, Bank, Wallet, EmptyWallet, ArrowSwapHorizontal, Moneys, MoneyRecive, DollarCircle, Coin1, Strongbox, SecuritySafe,
   TrendUp, PresentionChart, ChartCircle, PercentageCircle, Bitcoin, Ethereum, Courthouse,
   Briefcase, Gift, Profile2User, Pet, Scissor, Magicpen, Global, Happyemoji, Category,
 }

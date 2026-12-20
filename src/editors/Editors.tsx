@@ -7,6 +7,8 @@ import { formatRp } from '../lib/format'
 import { recognize, terminateOcr } from '../lib/ocr'
 import { categorize } from '../lib/receipt/categorize'
 import { parseReceipt } from '../lib/receipt/parse'
+import { matchAccount } from '../lib/accounts'
+import { AccountForm, type AccountOpenOpts } from './AccountForm'
 import { AssetForm, type AssetOpenOpts } from './AssetForm'
 import { CategoryForm, type CategoryOpenOpts } from './CategoryForm'
 import { EditorCtx, type EditorApi, type ScanKind } from './context'
@@ -37,6 +39,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [tx, openTxSlot, closeTx] = useSlot<TxOpenOpts>({})
   const [asset, openAssetSlot, closeAsset] = useSlot<AssetOpenOpts>({})
   const [cat, openCatSlot, closeCat] = useSlot<CategoryOpenOpts>({})
+  const [acc, openAccSlot, closeAcc] = useSlot<AccountOpenOpts>({})
   const [scan, setScan] = useState<ScanState>(IDLE_SCAN)
   const runId = useRef(0)
 
@@ -82,6 +85,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       const parsed = parseReceipt(text)
       const categories = await db.categories.toArray()
       const categoryId = categorize(categories, parsed.type, parsed.merchant, text)
+      // "Paid with GoPay", "BCA mobile"… → that account; otherwise the form uses the last-used one
+      const account = matchAccount(text, await db.accounts.toArray())
       const missing = [
         parsed.amount === null && 'amount',
         !parsed.merchant && 'merchant',
@@ -96,6 +101,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         merchant: parsed.merchant,
         note: '',
         categoryId,
+        ...(account ? { accountId: account.id } : {}),
         photo,
         ocrText: text,
         source,
@@ -103,7 +109,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       }
 
       if (parsed.amount && (await getSetting('autoSaveScan', false))) {
-        const newId = await saveTransaction(draft)
+        const fallback = account?.id ?? (await getSetting<number | null>('lastAccountId', null))
+        const newId = await saveTransaction({ ...draft, accountId: fallback ?? null })
         toast(
           {
             message: `Saved · ${parsed.merchant || 'Receipt'} · ${formatRp(parsed.amount)}`,
@@ -142,9 +149,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       openTx: (o = {}) => openTxSlot(o),
       openCategory: (o = {}) => openCatSlot(o),
       openAsset: (o = {}) => openAssetSlot(o),
+      openAccount: (o = {}) => openAccSlot(o),
       scan: startScan,
     }),
-    [openTxSlot, openCatSlot, openAssetSlot, startScan],
+    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, startScan],
   )
 
   return (
@@ -158,6 +166,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         onClose={closeTx}
         onNewCategory={(type, onCreated) => openCatSlot({ type, onCreated })}
         onNewAsset={(onCreated) => openAssetSlot({ onCreated })}
+        onNewAccount={(onCreated) => openAccSlot({ onCreated })}
       />
       <AssetForm
         key={`as${asset.key}`}
@@ -168,6 +177,20 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         onMove={(a, dir) => {
           closeAsset()
           openTxSlot({ prefill: { type: dir, assetId: a.id, categoryId: a.categoryId, merchant: a.name } })
+        }}
+      />
+      <AccountForm
+        key={`acc${acc.key}`}
+        open={acc.open}
+        opts={acc.opts}
+        onClose={closeAcc}
+        onTransfer={(a) => {
+          closeAcc()
+          openTxSlot({ prefill: { type: 'transfer', accountId: a.id } })
+        }}
+        onNewTx={(a) => {
+          closeAcc()
+          openTxSlot({ prefill: { accountId: a.id } })
         }}
       />
       <CategoryForm key={`cat${cat.key}`} open={cat.open} opts={cat.opts} onClose={closeCat} />

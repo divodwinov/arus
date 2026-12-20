@@ -4,9 +4,11 @@ import { LEGACY_NAME_MAP } from './defaults'
 
 /**
  * expense = pengeluaran, income = pemasukan,
- * invest = setor ke aset (bukan pengeluaran), withdraw = tarik dari aset ke kas.
+ * invest = setor ke aset (bukan pengeluaran), withdraw = tarik dari aset ke kas,
+ * transfer = pindah uang antar rekening (bukan pemasukan/pengeluaran).
  */
-export type TxType = 'expense' | 'income' | 'invest' | 'withdraw'
+export type TxType = 'expense' | 'income' | 'invest' | 'withdraw' | 'transfer'
+export type AccountKind = 'bank' | 'ewallet' | 'cash'
 export type CategoryKind = 'expense' | 'income' | 'asset'
 export type TxSource = 'manual' | 'camera' | 'photo'
 
@@ -33,6 +35,13 @@ export interface Transaction {
   categoryId: number | null
   /** hanya untuk invest/withdraw */
   assetId?: number | null
+  /**
+   * Rekening/e-wallet: sumber dana (expense, invest, transfer) atau tujuan (income, withdraw).
+   * Kosong = "belum masuk rekening".
+   */
+  accountId?: number | null
+  /** hanya untuk transfer: rekening tujuan */
+  toAccountId?: number | null
   /** foto bukti, JPEG terkompres maks 1400px */
   photo?: Blob
   ocrText?: string
@@ -58,6 +67,19 @@ export interface Asset {
   sample?: 0 | 1
 }
 
+/** Rekening bank, e-wallet, atau uang tunai. Saldo dihitung: saldo awal + semua transaksi. */
+export interface Account {
+  id: number
+  name: string
+  kind: AccountKind
+  color: string
+  /** saldo sebelum mulai mencatat di Arus */
+  openingBalance: number
+  order: number
+  createdAt: number
+  sample?: 0 | 1
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -68,6 +90,7 @@ export class ArusDB extends Dexie {
   categories!: EntityTable<Category, 'id'>
   assets!: EntityTable<Asset, 'id'>
   settings!: EntityTable<Setting, 'key'>
+  accounts!: EntityTable<Account, 'id'>
 
   constructor() {
     super('arus')
@@ -103,6 +126,24 @@ export class ArusDB extends Dexie {
         await tx.table('transactions').where('sample').equals(1).delete()
         await tx.table('assets').where('sample').equals(1).delete()
         await tx.table('settings').delete('initialized')
+      })
+    // v4: accounts (bank, e-wallet, cash) + transfers
+    this.version(4)
+      .stores({
+        transactions: '++id, date, type, categoryId, assetId, accountId, toAccountId, merchant, sample',
+        accounts: '++id, order, sample',
+      })
+      .upgrade(async (tx) => {
+        // the old single "Starting cash" becomes a Cash account
+        const opening = Number((await tx.table('settings').get('openingCash'))?.value ?? 0) || 0
+        if (opening) {
+          await tx.table('accounts').add({ name: 'Cash', kind: 'cash', color: '#34D399', openingBalance: opening, order: 0, createdAt: Date.now() })
+        }
+        await tx.table('settings').delete('openingCash')
+        // sample data is rebuilt with sample accounts (only if it was still there)
+        const samples = await tx.table('transactions').where('sample').equals(1).delete()
+        await tx.table('assets').where('sample').equals(1).delete()
+        if (samples) await tx.table('settings').put({ key: 'rebuildSamples', value: true })
       })
   }
 }

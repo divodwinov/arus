@@ -13,7 +13,7 @@ import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
-import { useCachedLiveQuery, useCashBalance, useCategories } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories } from '../hooks/data'
 import { formatDayHeading } from '../lib/format'
 import { Ico } from '../lib/icons'
 import { DEFAULT_SPEC, previousRange, resolvePeriod, type PeriodSpec } from '../lib/period'
@@ -29,7 +29,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   const [spec, setSpec] = useState<PeriodSpec>(DEFAULT_SPEC)
   const [picker, setPicker] = useState(false)
   const [donutType, setDonutType] = useState<'expense' | 'income'>('expense')
-  const { openTx, scan } = useEditors()
+  const { openTx, openAccount, scan } = useEditors()
 
   const now = new Date()
   const period = useMemo(() => resolvePeriod(spec), [spec])
@@ -43,7 +43,10 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   )
   const assets = useCachedLiveQuery('assets', () => db.assets.toArray(), [], EMPTY_ASSETS)
   const categories = useCategories()
-  const cash = useCashBalance()
+  const balances = useBalances()
+  const cash = balances.total
+  const accounts = useAccounts()
+  const accMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
 
   const data = useMemo(() => {
@@ -81,7 +84,15 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
       <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(DEFAULT_SPEC)} />
 
       <motion.div key={period.label} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-4">
-        <BalanceCard cash={cash} curr={data.t} prev={data.tPrev} />
+        <BalanceCard
+          cash={cash}
+          curr={data.t}
+          prev={data.tPrev}
+          accounts={accounts}
+          balances={balances}
+          onOpenAccount={(a) => openAccount({ account: a })}
+          onOpenAccounts={onOpenAssets}
+        />
         <QuickActions onAction={onQuick} />
         <AssetCard summary={assetSum} onOpen={onOpenAssets} />
         <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
@@ -114,7 +125,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
               <ul className="divide-y divide-hairline">
                 {data.recent.map((t) => (
                   <li key={t.id}>
-                    <TxRow tx={t} category={t.categoryId != null ? catMap.get(t.categoryId) : undefined} onClick={() => openTx({ tx: t })} />
+                    <TxRow tx={t} category={t.categoryId != null ? catMap.get(t.categoryId) : undefined} accounts={accMap} onClick={() => openTx({ tx: t })} />
                   </li>
                 ))}
               </ul>

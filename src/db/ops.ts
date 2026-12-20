@@ -1,4 +1,4 @@
-import { db, type Asset, type Category, type Transaction } from './db'
+import { db, type Account, type Asset, type Category, type Transaction } from './db'
 
 /** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
 function assetDelta(t: Pick<Transaction, 'type' | 'amount'>): number {
@@ -30,6 +30,8 @@ export function saveTransaction(input: TxInput): Promise<number> {
     }
     const row = { ...input }
     if (row.type !== 'invest' && row.type !== 'withdraw') row.assetId = undefined
+    if (row.type !== 'transfer') row.toAccountId = undefined
+    else row.categoryId = null
     const id = (await db.transactions.put(row as Transaction)) as number
     await applyToAsset(row.assetId, assetDelta(row))
     return id
@@ -86,6 +88,36 @@ export function deleteAsset(id: number) {
     await db.transactions.where('assetId').equals(id).modify({ assetId: null })
     await db.assets.delete(id)
   })
+}
+
+export async function saveAccount(input: Omit<Account, 'id' | 'order' | 'createdAt'> & { id?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.accounts.update(input.id, input)
+    return input.id
+  }
+  const last = await db.accounts.toArray()
+  const order = last.reduce((m, a) => Math.max(m, a.order), -1) + 1
+  return (await db.accounts.add({ ...input, order, createdAt: Date.now() } as Account)) as number
+}
+
+/** Delete an account; its transactions are kept but no longer linked to an account. */
+export function deleteAccount(id: number) {
+  return db.transaction('rw', db.accounts, db.transactions, async () => {
+    await db.transactions.where('accountId').equals(id).modify({ accountId: null })
+    await db.transactions.where('toAccountId').equals(id).modify({ toAccountId: null })
+    await db.accounts.delete(id)
+  })
+}
+
+/** Link every transaction that has no account to `accountId`. Returns how many were moved. */
+export function assignUnlinked(accountId: number): Promise<number> {
+  return db.transaction('rw', db.transactions, async () =>
+    db.transactions
+      .filter((t) => t.accountId == null)
+      .modify((t) => {
+        t.accountId = accountId
+      }),
+  )
 }
 
 export function deleteAllTransactions() {

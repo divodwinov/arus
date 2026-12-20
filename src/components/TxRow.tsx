@@ -1,20 +1,43 @@
-import type { Category, Transaction } from '../db/db'
+import type { Account, Category, Transaction } from '../db/db'
 import { formatRp, formatTime, relativeDay } from '../lib/format'
 import { UNCATEGORIZED } from '../lib/icons'
 import { CategoryBadge } from './ui/CategoryBadge'
 
-const PREFIX: Record<Transaction['type'], string> = { income: '+', expense: '−', invest: '', withdraw: '+' }
+const PREFIX: Record<Transaction['type'], string> = { income: '+', expense: '−', invest: '', withdraw: '+', transfer: '' }
 const COLOR: Record<Transaction['type'], string> = {
   income: 'text-income-ink',
   expense: 'text-ink',
   invest: 'text-accent-ink',
   withdraw: 'text-accent-ink',
+  transfer: 'text-ink-2',
 }
 
-export function TxRow({ tx, category, onClick, showDay = true }: { tx: Transaction; category?: Category; onClick?: () => void; showDay?: boolean }) {
-  const cat = category ?? UNCATEGORIZED
+const TRANSFER_CAT = { icon: 'ArrowSwapHorizontal', color: '#22B5C9', name: 'Transfer' }
+
+export function TxRow({
+  tx,
+  category,
+  accounts,
+  onClick,
+  showDay = true,
+}: {
+  tx: Transaction
+  category?: Category
+  accounts?: Map<number, Account>
+  onClick?: () => void
+  showDay?: boolean
+}) {
+  const transfer = tx.type === 'transfer'
+  const cat = transfer ? TRANSFER_CAT : (category ?? UNCATEGORIZED)
   const asset = tx.type === 'invest' || tx.type === 'withdraw'
-  const title = asset ? `${tx.type === 'invest' ? 'Deposit' : 'Withdraw'} · ${tx.merchant}` : tx.merchant || cat.name
+  const acc = (id: number | null | undefined) => (id != null ? accounts?.get(id)?.name : undefined)
+  const title = transfer
+    ? `${acc(tx.accountId) ?? '?'} → ${acc(tx.toAccountId) ?? '?'}`
+    : asset
+      ? `${tx.type === 'invest' ? 'Deposit' : 'Withdraw'} · ${tx.merchant}`
+      : tx.merchant || cat.name
+  const detail = transfer ? 'Transfer' + (tx.note ? ` · ${tx.note}` : '') : asset ? `Investment · ${cat.name}` : cat.name
+  const accountName = transfer ? undefined : acc(tx.accountId)
   return (
     <button type="button" onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">
       <CategoryBadge icon={cat.icon} color={cat.color} />
@@ -22,7 +45,8 @@ export function TxRow({ tx, category, onClick, showDay = true }: { tx: Transacti
         <p className="truncate text-[15px] font-medium text-ink">{title}</p>
         <p className="truncate text-[12px] text-ink-3">
           {showDay ? `${relativeDay(tx.date)}, ` : ''}
-          {formatTime(tx.date)} · {asset ? `Investment · ${cat.name}` : cat.name}
+          {formatTime(tx.date)} · {detail}
+          {accountName ? ` · ${accountName}` : ''}
         </p>
       </div>
       <span className={`num shrink-0 text-[15px] font-semibold ${COLOR[tx.type]}`}>
