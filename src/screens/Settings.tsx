@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowRight2, Data, DocumentDownload, DocumentUpload, ExportSquare, InfoCircle, Key, Lock1, Refresh2, ScanBarcode,
-  AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2, Calendar, ReceiptText, Notification, Clock, MoneyRecive,
+  AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2, Calendar, ReceiptText, Notification, Clock, MoneyRecive, SecuritySafe,
 } from 'iconsax-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db, setSetting } from '../db/db'
@@ -13,6 +13,7 @@ import { PillButton, Toggle } from '../components/ui/Form'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useBills, useSetting } from '../hooks/data'
+import { formatRp } from '../lib/format'
 import { useEditors } from '../editors/context'
 import { paydayLabel } from '../editors/BillsSheet'
 import { notificationPermission, requestNotificationPermission } from '../lib/reminders'
@@ -40,8 +41,9 @@ export function Settings() {
   const [theme, setTheme] = useThemePref()
 
   const autoSave = useSetting('autoSaveScan', false)
-  const { openBills, openPayday } = useEditors()
+  const { openBills, openPayday, openBuffer } = useEditors()
   const payday = useSetting<number>('paydayDay', 1)
+  const buffer = useSetting<number>('spendBuffer', 0)
   const bills = useBills()
   const dailyReminder = useSetting<boolean>('dailyReminder', true)
   const reminderTime = useSetting<string>('reminderTime', '21:00')
@@ -159,6 +161,7 @@ export function Settings() {
         }
       >
         <RowButton icon={MoneyRecive} label="Payday" value={paydayLabel(payday)} onClick={openPayday} />
+        <RowButton icon={SecuritySafe} label="Keep a buffer" value={buffer > 0 ? formatRp(buffer) : 'None'} onClick={openBuffer} />
         <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
         <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
         {dailyReminder && (

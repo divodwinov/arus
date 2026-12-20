@@ -43,6 +43,12 @@ describe('safeToSpend', () => {
     const s = safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 400_000, payday: 25, now })
     expect(s.perDay).toBe(120_000)
   })
+  it('never plans to spend the buffer', () => {
+    const s = safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 0, buffer: 500_000, payday: 25, now })
+    expect(s.perDay).toBe(100_000)
+    expect(s.buffer).toBe(500_000)
+    expect(safeToSpend({ balance: 1_000_000, spentToday: 0, reserved: 400_000, buffer: 700_000, payday: 25, now }).perDay).toBe(0)
+  })
   it('goes negative when over, and zero when everything is promised', () => {
     expect(safeToSpend({ balance: 700_000, spentToday: 300_000, reserved: 0, payday: 25, now }).leftToday).toBe(-100_000)
     const s = safeToSpend({ balance: 100_000, spentToday: 0, reserved: 400_000, payday: 25, now })

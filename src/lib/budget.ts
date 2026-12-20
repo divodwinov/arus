@@ -40,10 +40,12 @@ export interface SafeToSpend {
   spentToday: number
   daysLeft: number
   next: Date
-  /** money that isn't promised to bills or goals before payday */
+  /** money that isn't promised to bills, goals or the buffer before payday */
   available: number
   /** bills due before payday + this month's goal savings */
   reserved: number
+  /** cash kept untouched (Settings → Keep a buffer) */
+  buffer: number
 }
 
 /**
@@ -51,11 +53,13 @@ export interface SafeToSpend {
  * spentToday: today's expenses
  * reserved:   unpaid bills due before payday + what goals still need this month
  */
-export function safeToSpend(input: { balance: number; spentToday: number; reserved: number; payday: number; now?: Date }): SafeToSpend {
+export function safeToSpend(input: { balance: number; spentToday: number; reserved: number; buffer?: number; payday: number; now?: Date }): SafeToSpend {
   const now = input.now ?? new Date()
   const daysLeft = daysUntilPayday(now, input.payday)
   // decide today's amount from the balance before today's spending, so it doesn't shrink as you spend
-  const available = input.balance + input.spentToday - input.reserved
+  // the buffer is cash you never plan to spend, so it stays out of the daily amount
+  const buffer = Math.max(input.buffer ?? 0, 0)
+  const available = input.balance + input.spentToday - input.reserved - buffer
   const perDay = available > 0 ? Math.floor(available / daysLeft / 1000) * 1000 : 0
   return {
     perDay,
@@ -65,5 +69,6 @@ export function safeToSpend(input: { balance: number; spentToday: number; reserv
     next: nextPayday(now, input.payday),
     available,
     reserved: input.reserved,
+    buffer,
   }
 }

@@ -34,6 +34,7 @@ const EMPTY_ASSETS: Asset[] = []
 
 export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOpenAssets: () => void }) {
   const payday = useSetting<number>('paydayDay', 1)
+  const buffer = useSetting<number>('spendBuffer', 0)
   setPaydayDay(payday)
   // null = the default period (since payday, or month to date)
   const [chosen, setSpec] = useState<PeriodSpec | null>(null)
@@ -41,7 +42,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   const [picker, setPicker] = useState(false)
   const [report, setReport] = useState(false)
   const [donutType, setDonutType] = useState<'expense' | 'income'>('expense')
-  const { openTx, openAccount, scan, openPayday } = useEditors()
+  const { openTx, openAccount, scan, openPayday, openBuffer } = useEditors()
 
   const now = new Date()
   const period = useMemo(() => resolvePeriod(spec), [spec])
@@ -109,7 +110,7 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           onOpenAccount={(a) => openAccount({ account: a })}
           onOpenAccounts={onOpenAssets}
         />
-        <SafeToSpendCard payday={payday} onSetPayday={openPayday} />
+        <SafeToSpendCard payday={payday} buffer={buffer} onSetPayday={openPayday} onSetBuffer={openBuffer} />
         <ChatBar />
         <QuickActions onAction={onQuick} />
         <BillsCard />

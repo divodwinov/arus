@@ -1,8 +1,9 @@
 import { Add, TickCircle } from 'iconsax-react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bill } from '../db/db'
 import { payBill, undoPayBill } from '../db/ops'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
+import { FieldGroup, FieldRow, MoneyInput } from '../components/ui/Form'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useBills, useCategoryMap } from '../hooks/data'
@@ -146,6 +147,66 @@ export function PaydaySheet({ open, value, onClose }: { open: boolean; value: nu
           No fixed payday: use calendar months
         </button>
         <p className="px-1 text-[12px] text-ink-3">29–31 use the last day of shorter months.</p>
+      </div>
+    </Sheet>
+  )
+}
+
+const BUFFER_PRESETS = [500_000, 1_000_000, 2_000_000, 5_000_000]
+
+/** Cash kept untouched: "Safe to spend today" never plans to spend it. */
+export function BufferSheet({ open, value, onClose }: { open: boolean; value: number; onClose: () => void }) {
+  const [amount, setAmount] = useState(value)
+  useEffect(() => {
+    if (open) setAmount(value)
+  }, [open, value])
+  const save = (n: number) => {
+    void setSetting('spendBuffer', Math.max(n, 0))
+    onClose()
+  }
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="Keep a buffer"
+      header={
+        <SheetHeader
+          left={<SheetTextButton onClick={onClose}>Cancel</SheetTextButton>}
+          title="Keep a buffer"
+          right={
+            <SheetTextButton strong onClick={() => save(amount)}>
+              Save
+            </SheetTextButton>
+          }
+        />
+      }
+    >
+      <div className="space-y-4 px-5 pt-2 pb-8">
+        <p className="px-1 text-[14px] leading-relaxed text-ink-2">
+          Money that always stays in your accounts. Safe to spend today leaves it out, so following the daily amount never takes your balance below it.
+        </p>
+        <FieldGroup>
+          <FieldRow label="Keep at least">
+            <MoneyInput value={amount} onChange={setAmount} />
+          </FieldRow>
+        </FieldGroup>
+        <div className="flex flex-wrap gap-2">
+          {BUFFER_PRESETS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setAmount(n)}
+              className={`num min-h-9 rounded-full px-3.5 text-[13px] ${amount === n ? 'bg-accent-ink font-semibold text-on-accent' : 'glass text-ink-2'}`}
+            >
+              {formatRp(n)}
+            </button>
+          ))}
+        </div>
+        {value > 0 && (
+          <button type="button" onClick={() => save(0)} className="flex min-h-11 items-center px-1 text-[14px] text-expense-ink">
+            No buffer
+          </button>
+        )}
       </div>
     </Sheet>
   )

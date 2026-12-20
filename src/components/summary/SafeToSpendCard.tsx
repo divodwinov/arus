@@ -20,7 +20,17 @@ const startOfToday = () => {
  * goals still need this month, split over the days until payday.
  * Paying a bill doesn't use up today's amount: that money was already set aside for it.
  */
-export function SafeToSpendCard({ payday, onSetPayday }: { payday: number; onSetPayday: () => void }) {
+export function SafeToSpendCard({
+  payday,
+  buffer,
+  onSetPayday,
+  onSetBuffer,
+}: {
+  payday: number
+  buffer: number
+  onSetPayday: () => void
+  onSetBuffer: () => void
+}) {
   const [open, setOpen] = useState(false)
   const balances = useBalances()
   const bills = useBills()
@@ -41,8 +51,8 @@ export function SafeToSpendCard({ payday, onSetPayday }: { payday: number; onSet
       const p = goalProgress(g, goalTxs, now)
       return p.status === 'done' || p.perMonth == null ? n : n + Math.max(p.perMonth - p.thisMonth, 0)
     }, 0)
-    return { ...safeToSpend({ balance: balances.total, spentToday, reserved: billsDue + goalsDue, payday, now }), billsDue, goalsDue }
-  }, [balances.total, spentToday, bills, goals, goalTxs, payday])
+    return { ...safeToSpend({ balance: balances.total, spentToday, reserved: billsDue + goalsDue, buffer, payday, now }), billsDue, goalsDue }
+  }, [balances.total, spentToday, bills, goals, goalTxs, payday, buffer])
 
   // until the balances have loaded, don't flash "Rp 0, everything is taken"
   const loading = balances === EMPTY_BALANCES
@@ -66,7 +76,7 @@ export function SafeToSpendCard({ payday, onSetPayday }: { payday: number; onSet
           {loading ? (
             '\u00a0'
           ) : nothingFree ? (
-            'Bills and goals already take everything until payday'
+            buffer > 0 ? 'Bills, goals and your buffer already take everything until payday' : 'Bills and goals already take everything until payday'
           ) : over ? (
             <>
               Over today's <span className="num">{formatRp(s.perDay)}</span> by <span className="num font-semibold text-expense-ink">{formatRp(-s.leftToday)}</span>
@@ -90,16 +100,23 @@ export function SafeToSpendCard({ payday, onSetPayday }: { payday: number; onSet
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <dl className="space-y-1.5 border-t border-hairline pt-3 text-[13px]">
-              <Line label="In your accounts at the start of today" value={formatRp(s.available + s.reserved)} />
+              <Line label="In your accounts at the start of today" value={formatRp(s.available + s.reserved + s.buffer)} />
               <Line label="Bills due before payday" value={`− ${formatRp(s.billsDue)}`} />
               <Line label="Still to save for goals this month" value={`− ${formatRp(s.goalsDue)}`} />
+              {s.buffer > 0 && <Line label="Kept as a buffer" value={`− ${formatRp(s.buffer)}`} />}
               <Line label={`Free until ${until}`} value={formatRp(s.available)} strong />
               <Line label={`÷ ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}`} value={`${formatRp(s.perDay)} / day`} strong />
             </dl>
-            <button type="button" onClick={onSetPayday} className="mt-3 flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
-              <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
-              {payday > 1 ? `Payday: ${until}` : 'Set your payday'}
-            </button>
+            <div className="mt-3 flex flex-wrap gap-x-5">
+              <button type="button" onClick={onSetPayday} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
+                <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
+                {payday > 1 ? `Payday: ${until}` : 'Set your payday'}
+              </button>
+              <button type="button" onClick={onSetBuffer} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
+                <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
+                {buffer > 0 ? `Buffer: ${formatRp(buffer)}` : 'Keep a buffer'}
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
