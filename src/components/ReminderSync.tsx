@@ -30,8 +30,20 @@ export function ReminderSync() {
     }
     if (!pushId) return
     // wait for edits to settle before telling the server
-    const t = setTimeout(() => void syncWebPush(plan).catch(() => undefined), 1500)
-    return () => clearTimeout(t)
+    let sent = false
+    const send = () => {
+      if (sent) return
+      sent = true
+      void syncWebPush(plan).catch(() => undefined)
+    }
+    const t = setTimeout(send, 800)
+    // leaving Arus right after a change: send it now, a suspended app never gets to the timer
+    const onHide = () => document.visibilityState === 'hidden' && send()
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', onHide)
+    }
   }, [daily, time, billsOn, bills, loggedToday, permissionAsked, pushId])
 
   useEffect(() => {

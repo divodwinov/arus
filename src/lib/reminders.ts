@@ -2,7 +2,7 @@
  * Reminder notifications. In the iOS app they're scheduled on the phone (no server); the Home
  * Screen web app gets the same plan as Web Push from a small server (see lib/webpush.ts).
  *   - daily: "Anything to log today?" at the chosen time, for the next 14 days,
- *     skipping today once something has been logged
+ *     (worded "Anything else…" once something has been logged that day)
  *   - bills: 09:00 the day before and on the due day
  * Everything is rescheduled whenever bills, settings or today's log change.
  */
@@ -36,8 +36,8 @@ export function planReminders(p: ReminderPlan, now = new Date()): PlannedNotific
   if (p.daily) {
     for (let i = 0; i < 14; i++) {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h || 21, m || 0)
-      if (at <= now || (i === 0 && p.loggedToday)) continue
-      out.push({ id: 1000 + i, title: 'Anything to log today?', body: 'Type it like a chat: “kopi 22rb pake gopay”.', at, open: 'chat', kind: 'daily' })
+      if (at <= now) continue
+      out.push({ id: 1000 + i, title: i === 0 && p.loggedToday ? 'Anything else to log today?' : 'Anything to log today?', body: 'Type it like a chat: “kopi 22rb pake gopay”.', at, open: 'chat', kind: 'daily' })
     }
   }
   if (p.bills) {

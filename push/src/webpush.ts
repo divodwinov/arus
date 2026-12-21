@@ -93,8 +93,8 @@ export interface Subscription extends PushKeys {
   endpoint: string
 }
 
-/** Send one push. Returns the push service's HTTP status (201 = accepted; 404/410 = subscription gone). */
-export async function sendPush(sub: Subscription, payload: object, vapid: { privateJwk: JsonWebKey; publicKey: string; subject: string }, ttl = 86_400): Promise<number> {
+/** Send one push. Returns the push service's answer (201 = accepted; 404/410 = subscription gone). */
+export async function sendPush(sub: Subscription, payload: object, vapid: { privateJwk: JsonWebKey; publicKey: string; subject: string }, ttl = 86_400): Promise<{ status: number; reason: string }> {
   const body = await encryptPayload(te.encode(JSON.stringify(payload)), sub)
   const res = await fetch(sub.endpoint, {
     method: 'POST',
@@ -107,5 +107,5 @@ export async function sendPush(sub: Subscription, payload: object, vapid: { priv
     },
     body,
   })
-  return res.status
+  return { status: res.status, reason: res.ok ? '' : (await res.text()).slice(0, 200) }
 }

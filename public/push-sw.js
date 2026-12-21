@@ -2,7 +2,8 @@
  * The server only knows a reminder's kind and a bill's number; the name and amount are
  * filled in here from the data on this phone. */
 
-function readBill(id) {
+/** Read from Arus's own database on this phone: run(db) returns an IDBRequest. */
+function readLocal(run) {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('arus')
     // never create the database from here
@@ -11,7 +12,7 @@ function readBill(id) {
     req.onsuccess = () => {
       const db = req.result
       try {
-        const get = db.transaction('bills').objectStore('bills').get(id)
+        const get = run(db)
         get.onsuccess = () => {
           resolve(get.result)
           db.close()
@@ -28,6 +29,15 @@ function readBill(id) {
   })
 }
 
+const readBill = (id) => readLocal((db) => db.transaction('bills').objectStore('bills').get(id))
+
+const loggedToday = () => {
+  const d = new Date()
+  const from = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const range = IDBKeyRange.bound(from, from + 86400000, false, true)
+  return readLocal((db) => db.transaction('transactions').objectStore('transactions').index('date').count(range))
+}
+
 const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('en-US')
 
 self.addEventListener('push', (event) => {
@@ -41,6 +51,7 @@ self.addEventListener('push', (event) => {
       }
       let title = data.title || 'Arus'
       let body = data.body || ''
+      if (data.kind === 'daily' && (await loggedToday().catch(() => 0)) > 0) title = 'Anything else to log today?'
       if (data.billId != null) {
         const bill = await readBill(data.billId).catch(() => null)
         if (bill && bill.name) {

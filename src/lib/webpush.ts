@@ -38,7 +38,7 @@ function keyBytes(b64u: string): Uint8Array<ArrayBuffer> {
 }
 
 async function post(path: string, body: unknown, method = 'POST') {
-  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
   if (!res.ok) throw Object.assign(new Error(`push ${path}: ${res.status}`), { status: res.status })
   return res.json()
 }
@@ -66,6 +66,11 @@ export async function disableWebPush() {
     /* ignore */
   }
   if (id) await post('/unsubscribe', { id }).catch(() => undefined)
+}
+
+/** Ask the server for a test notification; it arrives within a minute. */
+export async function sendTestPush() {
+  await post('/test', { id: await getSetting<string>('pushId', '') })
 }
 
 /** Replace the server's schedule for this phone with the current plan. */

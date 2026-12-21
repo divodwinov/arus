@@ -183,8 +183,8 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
   - **Monthly bills:** nama, jumlah, tanggal jatuh tempo, kategori, dan rekening pembayar. Bisa dijeda atau dihapus. Pembayaran yang sudah tercatat tetap tersimpan.
   - **Daily reminder to log:** jam bisa diatur.
   - **Bill reminders:** pengingat tagihan.
-  - **Di aplikasi iOS:** semuanya jadi notifikasi yang dijadwalkan di HP, tanpa server: 14 hari ke depan, hari yang sudah ada catatannya dilewati, dan tagihan diingatkan H-1 dan di hari jatuh tempo jam 09.00.
-  - **Di PWA:** notifikasi terjadwal tidak bisa dipakai.
+  - **Di aplikasi iOS:** semuanya jadi notifikasi yang dijadwalkan di HP, tanpa server: 14 hari ke depan, dan tagihan diingatkan H-1 dan di hari jatuh tempo jam 09.00.
+  - **Di PWA (iOS 16.4+, dibuka dari Home Screen):** nyalakan **Push notifications**. Pengingat yang sama dikirim lewat server kecil di Cloudflare (`functions/api/push` + worker `push/`, database D1). Server hanya menyimpan langganan push, jam, jenis pengingat, dan nomor tagihan; nama dan nominal diisi di HP oleh `public/push-sw.js`. **Send a test notification** mengirim notifikasi uji dalam satu menit.
 - **Scanning**: Auto-save after scan.
 - **Security**: **PIN lock** 4 digit (terkunci saat dibuka & setelah 1 menit di background), Change PIN.
 - **Data**: **Backup JSON** (termasuk foto, rekening, target tabungan & tagihan), **Restore** (backup lama otomatis diubah: Starting cash → rekening *Cash*),

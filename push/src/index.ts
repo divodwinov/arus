@@ -17,11 +17,15 @@ async function deliver(env: Env) {
     // a reminder more than 2 hours late (worker was down) isn't worth sending
     if (now - j.at <= 2 * 3600_000) {
       try {
-        const status = await sendPush({ endpoint: j.endpoint, p256dh: j.p256dh, auth: j.auth }, JSON.parse(j.payload), vapid, 6 * 3600)
+        const { status, reason } = await sendPush({ endpoint: j.endpoint, p256dh: j.p256dh, auth: j.auth }, JSON.parse(j.payload), vapid, 6 * 3600)
+        await env.DB.prepare('UPDATE subs SET last_sent = ?2, last_status = ?3, last_reason = ?4 WHERE id = ?1').bind(j.sub, now, status, reason).run()
         if (status === 404 || status === 410) gone.add(j.sub)
-        else if (status >= 400) console.log('push failed', status)
+        else if (status >= 400) console.log('push failed', status, reason)
+        // the push service is busy or down: keep the reminder and try again next minute
+        if (status === 429 || status >= 500) continue
       } catch (e) {
         console.log('push error', String(e))
+        continue
       }
     }
     await env.DB.prepare('DELETE FROM jobs WHERE rowid = ?1').bind(j.rid).run()

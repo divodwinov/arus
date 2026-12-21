@@ -9,13 +9,15 @@ const bill = (id: number, dueDay: number, paidThrough = dec - 1, active = true):
   ({ id, name: `Bill ${id}`, amount: 100_000, dueDay, categoryId: null, accountId: null, paidThrough, active, createdAt: 0 }) as Bill
 
 describe('planReminders', () => {
-  it('daily reminder for 14 days at the chosen time, skipping today once logged', () => {
+  it('daily reminder for 14 days at the chosen time, today too when something is already logged', () => {
     const p = planReminders({ daily: true, time: '21:00', bills: false, billList: [], loggedToday: false }, now)
     expect(p).toHaveLength(14)
     expect(p[0].at).toEqual(new Date(2026, 11, 20, 21, 0))
     const logged = planReminders({ daily: true, time: '21:00', bills: false, billList: [], loggedToday: true }, now)
-    expect(logged).toHaveLength(13)
-    expect(logged[0].at).toEqual(new Date(2026, 11, 21, 21, 0))
+    expect(logged).toHaveLength(14)
+    expect(logged[0].at).toEqual(new Date(2026, 11, 20, 21, 0))
+    expect(logged[0].title).toBe('Anything else to log today?')
+    expect(logged[1].title).toBe('Anything to log today?')
   })
   it('skips a time that has already passed today', () => {
     const p = planReminders({ daily: true, time: '08:00', bills: false, billList: [], loggedToday: false }, now)
