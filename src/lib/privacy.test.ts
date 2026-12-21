@@ -10,12 +10,23 @@ describe('hidden amounts', () => {
     store.clear()
     const a = await import('./privacy')
     a.toggleHidden('wealth')
-    expect([a.isHidden('wealth'), a.isHidden('safe')]).toEqual([true, false])
+    expect([a.isHidden('wealth'), a.isHidden('safe-to-spend')]).toEqual([true, false])
     vi.resetModules()
     const b = await import('./privacy')
     expect(b.isHidden('wealth')).toBe(true)
     b.toggleHidden('wealth')
     expect(b.isHidden('wealth')).toBe(false)
+  })
+
+  it('hides everything at once, also when some cards already are, then shows everything', async () => {
+    store.clear()
+    const p = await import('./privacy')
+    p.toggleHidden('bills')
+    expect(p.allHidden()).toBe(false)
+    p.toggleAllHidden()
+    expect(p.AMOUNT_CARDS.every(p.isHidden)).toBe(true)
+    p.toggleAllHidden()
+    expect(p.AMOUNT_CARDS.some(p.isHidden)).toBe(false)
   })
 
   it('survives a damaged setting', async () => {

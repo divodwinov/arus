@@ -1,17 +1,24 @@
 import { Eye, EyeSlash } from 'iconsax-react'
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Ico } from '../../lib/icons'
-import { isHidden, moneyFormat, subscribeHidden, toggleHidden } from '../../lib/privacy'
+import { allHidden, isHidden, moneyFormat, subscribeHidden, toggleAllHidden, toggleHidden, type AmountCard } from '../../lib/privacy'
+import { IconButton } from './IconButton'
 
-const Ctx = createContext<{ id: string | null; hidden: boolean }>({ id: null, hidden: false })
+const Ctx = createContext<{ id: AmountCard | null; hidden: boolean }>({ id: null, hidden: false })
 
 /** Amounts inside follow this card's eye button. Cards with the same id hide together. */
-export function Hideable({ id, children }: { id: string; children: ReactNode }) {
+export function Hideable({ id, children }: { id: AmountCard; children: ReactNode }) {
   const hidden = useSyncExternalStore(
     subscribeHidden,
     useCallback(() => isHidden(id), [id]),
   )
   return <Ctx.Provider value={useMemo(() => ({ id, hidden }), [id, hidden])}>{children}</Ctx.Provider>
+}
+
+/** Hides every card in Summary and Assets, or shows them all again. */
+export function EyeAllButton({ className }: { className?: string }) {
+  const hidden = useSyncExternalStore(subscribeHidden, allHidden)
+  return <IconButton icon={hidden ? EyeSlash : Eye} label={hidden ? 'Show all amounts' : 'Hide all amounts'} onClick={toggleAllHidden} className={className} />
 }
 
 /** Formatters that cover the amount while the surrounding Hideable is hidden. */

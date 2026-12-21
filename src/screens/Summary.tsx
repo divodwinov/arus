@@ -16,7 +16,7 @@ import { IconButton } from '../components/ui/IconButton'
 import { GoalsCard } from '../components/GoalRow'
 import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
-import { Hideable } from '../components/ui/Hideable'
+import { EyeAllButton, Hideable } from '../components/ui/Hideable'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
 import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved, useSetting } from '../hooks/data'
@@ -91,9 +91,10 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
       <header className="flex items-end justify-between gap-3 pt-1">
         <div>
           <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
-          <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink">Summary</h1>
+          <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink max-[359px]:text-[27px]">Summary</h1>
         </div>
         <div className="flex items-end gap-2">
+          <EyeAllButton className="mb-1" />
           <IconButton icon={DocumentText} label="PDF report" onClick={() => setReport(true)} className="mb-1" />
           <AddButton label="Add transaction" onClick={() => openTx()} />
         </div>

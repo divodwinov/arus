@@ -7,6 +7,13 @@ import { formatAxis, formatRp, formatRpShort } from './format'
 
 const KEY = 'arus-hidden-amounts'
 
+/** Every card with an eye button, in Summary and Assets: what "hide all" covers. */
+export const AMOUNT_CARDS = [
+  'accounts', 'safe-to-spend', 'bills', 'wealth', 'goals', 'trend', 'cash-flow', 'categories',
+  'avg-spend', 'largest-expense', 'recent', 'investments',
+] as const
+export type AmountCard = (typeof AMOUNT_CARDS)[number]
+
 const read = (): ReadonlySet<string> => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
@@ -19,11 +26,19 @@ const read = (): ReadonlySet<string> => {
 let hidden: ReadonlySet<string> | null = null
 const listeners = new Set<() => void>()
 
-export const isHidden = (id: string) => (hidden ??= read()).has(id)
+export const isHidden = (id: AmountCard) => (hidden ??= read()).has(id)
+export const allHidden = () => AMOUNT_CARDS.every(isHidden)
 
-export function toggleHidden(id: string) {
+export function toggleHidden(id: AmountCard) {
   const next = new Set((hidden ??= read()))
   if (!next.delete(id)) next.add(id)
+  save(next)
+}
+
+/** Hide every card; if they all are already, show every card. */
+export const toggleAllHidden = () => save(new Set(allHidden() ? [] : AMOUNT_CARDS))
+
+function save(next: ReadonlySet<string>) {
   hidden = next
   try {
     localStorage.setItem(KEY, JSON.stringify([...next]))

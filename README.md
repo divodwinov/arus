@@ -80,6 +80,7 @@ buka aset → kategori → ganti ke **Dark mode**.
   Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
 
 - **Ikon mata** di samping judul tiap kartu nominal (Summary & Assets): menyembunyikan angkanya jadi `Rp ••••••`, termasuk di sumbu grafik dan tooltip.
+  Ikon mata di kanan atas Summary menutup atau membuka semuanya sekaligus, termasuk di Assets. Defaultnya terlihat.
   Pilihannya diingat di HP. Kartu yang isinya sama (Total wealth, Savings goals, Cash balance ↔ Bank & e-wallet) ikut tersembunyi di kedua layar. Persentase tetap terlihat.
 
 ### 2. Activity
