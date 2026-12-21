@@ -68,11 +68,6 @@ export async function disableWebPush() {
   if (id) await post('/unsubscribe', { id }).catch(() => undefined)
 }
 
-/** Ask the server for a test notification; it arrives within a minute. */
-export async function sendTestPush() {
-  await post('/test', { id: await getSetting<string>('pushId', '') })
-}
-
 /** Replace the server's schedule for this phone with the current plan. */
 export async function syncWebPush(p: ReminderPlan) {
   const id = await getSetting<string>('pushId', '')

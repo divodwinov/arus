@@ -22,7 +22,7 @@ import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
 import { isNative } from '../lib/native'
-import { disableWebPush, enableWebPush, sendTestPush, webPushState, type WebPushState } from '../lib/webpush'
+import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
 
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -193,18 +193,6 @@ export function Settings() {
         <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
         {!isNative && (push === 'on' || push === 'off') && (
           <ToggleRow icon={Notification} label="Push notifications" checked={push === 'on'} disabled={pushBusy} onChange={(v) => void togglePush(v)} />
-        )}
-        {!isNative && push === 'on' && (
-          <RowButton
-            icon={Notification}
-            label="Send a test notification"
-            onClick={() =>
-              void sendTestPush().then(
-                () => toast({ message: 'Sent. Close Arus: it arrives within a minute.' }),
-                () => toast({ message: 'Couldn’t send it. Turn Push notifications off and on, then try again.' }),
-              )
-            }
-          />
         )}
         <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
         {dailyReminder && (

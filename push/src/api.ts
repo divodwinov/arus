@@ -15,11 +15,10 @@ export interface Env {
   VAPID_SUBJECT: string
 }
 
-type Kind = 'test' | 'daily' | 'bill-tomorrow' | 'bill-today' | 'bill-late'
+type Kind = 'daily' | 'bill-tomorrow' | 'bill-today' | 'bill-late'
 
 /** what a notification says if the phone can't fill in the details */
 const TEXT: Record<Kind, { title: string; body: string; open: 'chat' | 'bills' }> = {
-  test: { title: 'Notifications work', body: 'Arus will remind you at the times you set.', open: 'chat' },
   daily: { title: 'Anything to log today?', body: 'Type it like a chat: “kopi 22rb pake gopay”.', open: 'chat' },
   'bill-tomorrow': { title: 'A bill is due tomorrow', body: 'Open Arus to see it, then tap Paid when it’s done.', open: 'bills' },
   'bill-today': { title: 'A bill is due today', body: 'Open Arus to see it, then tap Paid when it’s done.', open: 'bills' },
@@ -109,18 +108,6 @@ export async function handle(req: Request, env: Env, path: string): Promise<Resp
       ...rows.map((r) => env.DB.prepare('INSERT INTO jobs (sub, at, payload) VALUES (?1, ?2, ?3)').bind(id, r.at, r.payload)),
     ])
     return json(req, { scheduled: rows.length })
-  }
-
-  // "Send a test notification": due now, so the cron worker sends it within a minute
-  if (req.method === 'POST' && path === '/test') {
-    const id = typeof body.id === 'string' ? body.id : ''
-    const exists = await env.DB.prepare('SELECT 1 FROM subs WHERE id = ?1').bind(id).first()
-    if (!exists) return json(req, { error: 'unknown subscription' }, 404)
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM jobs WHERE sub = ?1 AND json_extract(payload, '$.kind') = 'test'").bind(id),
-      env.DB.prepare('INSERT INTO jobs (sub, at, payload) VALUES (?1, ?2, ?3)').bind(id, now, JSON.stringify({ kind: 'test', ...TEXT.test, tag: 'test' })),
-    ])
-    return json(req, { ok: true })
   }
 
   if (req.method === 'POST' && path === '/unsubscribe') {
