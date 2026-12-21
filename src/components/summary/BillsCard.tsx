@@ -21,6 +21,7 @@ export function BillsCard() {
   return (
     <section className="pt-2">
       <SectionTitle
+        eye={bills.length > 0 ? 'Upcoming bills' : undefined}
         action={
           bills.length > 0 ? (
             <button type="button" onClick={openBills} className="flex min-h-11 items-center gap-0.5 pl-3 text-[14px] font-medium text-accent-ink">

@@ -1,9 +1,10 @@
 import type { Account, Category, Transaction } from '../db/db'
-import { formatRp, formatTime, relativeDay } from '../lib/format'
+import { formatTime, relativeDay } from '../lib/format'
 import { UNCATEGORIZED } from '../lib/icons'
 import { useGoalMap } from '../hooks/data'
 import { formatGrams } from '../lib/gold'
 import { CategoryBadge } from './ui/CategoryBadge'
+import { useMoney } from './ui/Hideable'
 
 const PREFIX: Record<Transaction['type'], string> = { income: '+', expense: '−', invest: '', withdraw: '+', transfer: '' }
 const COLOR: Record<Transaction['type'], string> = {
@@ -29,6 +30,7 @@ export function TxRow({
   onClick?: () => void
   showDay?: boolean
 }) {
+  const money = useMoney()
   const goals = useGoalMap()
   const goal = tx.goalId != null ? goals.get(tx.goalId) : undefined
   const transfer = tx.type === 'transfer'
@@ -40,7 +42,7 @@ export function TxRow({
     : asset
       ? `${tx.type === 'invest' ? 'Deposit' : 'Withdraw'} · ${tx.merchant}`
       : tx.merchant || cat.name
-  const detail = transfer ? 'Transfer' + (tx.note ? ` · ${tx.note}` : '') : tx.goalId != null ? 'Savings goal' : asset ? `Investment · ${cat.name}${tx.units ? ` · ${formatGrams(tx.units)}` : ''}` : cat.name
+  const detail = transfer ? 'Transfer' + (tx.note ? ` · ${tx.note}` : '') : tx.goalId != null ? 'Savings goal' : asset ? `Investment · ${cat.name}${tx.units && !money.hidden ? ` · ${formatGrams(tx.units)}` : ''}` : cat.name
   const accountName = transfer ? undefined : acc(tx.accountId)
   return (
     <button type="button" onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">
@@ -54,8 +56,8 @@ export function TxRow({
         </p>
       </div>
       <span className={`num shrink-0 text-[15px] font-bold ${COLOR[tx.type]}`}>
-        {PREFIX[tx.type]}
-        {formatRp(tx.amount)}
+        {money.hidden ? '' : PREFIX[tx.type]}
+        {money.rp(tx.amount)}
       </span>
     </button>
   )

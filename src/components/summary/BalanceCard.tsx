@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import type { Account } from '../../db/db'
 import type { Balances } from '../../lib/accounts'
 import { AccountLogo } from '../ui/AccountLogo'
-import { formatPercent, formatRp } from '../../lib/format'
+import { formatPercent } from '../../lib/format'
 import { Ico } from '../../lib/icons'
 import { pctChange, savingsRate, type Totals } from '../../lib/stats'
 import { GlassCard } from '../ui/GlassCard'
+import { EyeButton, useMoney } from '../ui/Hideable'
 import { RollingNumber } from '../ui/RollingNumber'
 import { Delta } from './Delta'
 
@@ -28,8 +29,9 @@ export function BalanceCard({
   onOpenAccount?: (a: Account) => void
   onOpenAccounts?: () => void
 }) {
+  const money = useMoney()
   const rate = savingsRate(curr)
-  const neg = cash < 0
+  const neg = cash < 0 && !money.hidden
   const abs = Math.abs(Math.round(cash)).toLocaleString('en-US')
   const netUp = curr.net >= 0
   const investShare = curr.income ? (curr.invested / curr.income) * 100 : null
@@ -37,7 +39,10 @@ export function BalanceCard({
   return (
     <GlassCard hero>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] text-ink-2">Cash balance</p>
+        <div className="flex items-center">
+          <p className="text-[14px] text-ink-2">Cash balance</p>
+          <EyeButton label="Cash balance" />
+        </div>
         {rate !== null && (
           <span
             className={`num rounded-full px-2.5 py-1 text-[12px] font-bold ${
@@ -51,12 +56,11 @@ export function BalanceCard({
 
       <p className="num mt-1.5 flex items-baseline gap-1.5 font-bold tracking-[-0.02em] text-ink">
         <span className="text-[22px] font-normal text-ink-2">{neg ? '−Rp' : 'Rp'}</span>
-        <RollingNumber className="text-[38px] leading-tight" text={abs} />
+        <RollingNumber className="text-[38px] leading-tight" text={money.mask(abs)} />
       </p>
       <p className="num mt-0.5 text-[13px] text-ink-2">
         <span className={`font-semibold ${netUp ? 'text-income-ink' : 'text-expense-ink'}`}>
-          {netUp ? '+' : '−'}
-          {formatRp(Math.abs(curr.net))}
+          {money.rp(curr.net, { sign: true })}
         </span>{' '}
         net this period
       </p>
@@ -74,7 +78,7 @@ export function BalanceCard({
               <AccountLogo account={a} size={28} />
               <span className="leading-tight">
                 <span className="block text-[12px] text-ink-2">{a.name}</span>
-                <span className="num block text-[13px] font-bold text-ink">{formatRp(balances?.byAccount.get(a.id) ?? a.openingBalance)}</span>
+                <span className="num block text-[13px] font-bold text-ink">{money.rp(balances?.byAccount.get(a.id) ?? a.openingBalance)}</span>
               </span>
             </button>
           ))}
@@ -86,7 +90,7 @@ export function BalanceCard({
             >
               <span>
                 <span className="block text-[12px] text-ink-2">Not in an account</span>
-                <span className="num block text-[13px] font-bold text-ink">{formatRp(balances.unlinked)}</span>
+                <span className="num block text-[13px] font-bold text-ink">{money.rp(balances.unlinked)}</span>
               </span>
             </button>
           )}
@@ -115,7 +119,7 @@ export function BalanceCard({
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] text-ink-2">Saved & invested</p>
           <p className="num truncate text-[15px] font-bold text-ink">
-            <RollingNumber text={`${curr.invested < 0 ? '−' : ''}${formatRp(Math.abs(curr.invested))}`} />
+            <RollingNumber text={`${curr.invested < 0 && !money.hidden ? '−' : ''}${money.rp(Math.abs(curr.invested))}`} />
             {investShare !== null && curr.invested > 0 && (
               <span className="font-normal text-[12px] text-ink-3"> · {formatPercent(investShare)} of income</span>
             )}
@@ -127,6 +131,7 @@ export function BalanceCard({
 }
 
 function Pill({ label, amount, icon, delta }: { label: string; amount: number; icon: ReactNode; delta: ReactNode }) {
+  const money = useMoney()
   return (
     <div className="hero-tile rounded-[14px] p-3">
       <div className="flex items-center gap-2">
@@ -134,7 +139,7 @@ function Pill({ label, amount, icon, delta }: { label: string; amount: number; i
         <span className="text-[13px] text-ink-2">{label}</span>
       </div>
       <p className="num mt-2 truncate text-[16px] font-bold text-ink">
-        <RollingNumber text={formatRp(amount)} />
+        <RollingNumber text={money.rp(amount)} />
       </p>
       <div className="mt-0.5">{delta}</div>
     </div>

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
-import { formatPercent, formatRp, formatRpShort } from '../../lib/format'
+import { formatPercent } from '../../lib/format'
 import { spring } from '../../lib/motion'
 import type { CategorySlice } from '../../lib/stats'
 import { ArrowDown2 } from 'iconsax-react'
@@ -9,6 +9,7 @@ import { Ico } from '../../lib/icons'
 import { CategoryBadge } from '../ui/CategoryBadge'
 import { RollingNumber } from '../ui/RollingNumber'
 import { GlassCard, SectionTitle } from '../ui/GlassCard'
+import { useMoney } from '../ui/Hideable'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
 interface Props {
@@ -22,6 +23,7 @@ const keyOf = (s: CategorySlice) => String(s.id)
 const TOP = 5
 
 export function CategoryDonut({ type, onTypeChange, slices }: Props) {
+  const money = useMoney()
   const [selected, setSelected] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
@@ -37,6 +39,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
   return (
     <GlassCard>
       <SectionTitle
+        eye="By category"
         action={
           <SegmentedControl
             size="sm"
@@ -102,7 +105,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
                 >
                   <p className="truncate text-[12px] text-ink-2">{sel ? sel.name : type === 'expense' ? 'Total spent' : 'Total earned'}</p>
                   <p className="num text-[18px] font-bold text-ink">
-                    <RollingNumber text={formatRpShort(sel ? sel.amount : total)} />
+                    <RollingNumber text={money.rpShort(sel ? sel.amount : total)} />
                   </p>
                   {sel && <p className="num text-[12px] text-ink-3">{formatPercent(sel.pct, 1)}</p>}
                 </motion.div>
@@ -127,7 +130,7 @@ export function CategoryDonut({ type, onTypeChange, slices }: Props) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-[14px] font-medium text-ink">{s.name}</span>
-                        <span className="num shrink-0 text-[14px] font-bold text-ink">{formatRp(s.amount)}</span>
+                        <span className="num shrink-0 text-[14px] font-bold text-ink">{money.rp(s.amount)}</span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2.5">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-soft">

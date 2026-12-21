@@ -16,6 +16,7 @@ import { IconButton } from '../components/ui/IconButton'
 import { GoalsCard } from '../components/GoalRow'
 import { TxRow } from '../components/TxRow'
 import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
+import { Hideable } from '../components/ui/Hideable'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
 import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved, useSetting } from '../hooks/data'
@@ -101,24 +102,40 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
       <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(null)} />
 
       <motion.div key={period.label} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-4">
-        <BalanceCard
-          cash={cash}
-          curr={data.t}
-          prev={data.tPrev}
-          accounts={accounts}
-          balances={balances}
-          onOpenAccount={(a) => openAccount({ account: a })}
-          onOpenAccounts={onOpenAssets}
-        />
-        <SafeToSpendCard payday={payday} budget={budget} onSetPayday={openPayday} onSetBudget={openBudget} />
+        <Hideable id="accounts">
+          <BalanceCard
+            cash={cash}
+            curr={data.t}
+            prev={data.tPrev}
+            accounts={accounts}
+            balances={balances}
+            onOpenAccount={(a) => openAccount({ account: a })}
+            onOpenAccounts={onOpenAssets}
+          />
+        </Hideable>
+        <Hideable id="safe-to-spend">
+          <SafeToSpendCard payday={payday} budget={budget} onSetPayday={openPayday} onSetBudget={openBudget} />
+        </Hideable>
         <ChatBar />
         <QuickActions onAction={onQuick} />
-        <BillsCard />
-        <AssetCard summary={assetSum} onOpen={onOpenAssets} />
-        <GoalsCard onSeeAll={onOpenAssets} />
-        <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
-        <CashFlowCard />
-        <CategoryDonut type={donutType} onTypeChange={setDonutType} slices={slices} />
+        <Hideable id="bills">
+          <BillsCard />
+        </Hideable>
+        <Hideable id="wealth">
+          <AssetCard summary={assetSum} onOpen={onOpenAssets} />
+        </Hideable>
+        <Hideable id="goals">
+          <GoalsCard onSeeAll={onOpenAssets} />
+        </Hideable>
+        <Hideable id="trend">
+          <TrendChart mode={data.daily ? 'daily' : 'monthly'} daily={data.dailyPoints} monthly={data.monthly} />
+        </Hideable>
+        <Hideable id="cash-flow">
+          <CashFlowCard />
+        </Hideable>
+        <Hideable id="categories">
+          <CategoryDonut type={donutType} onTypeChange={setDonutType} slices={slices} />
+        </Hideable>
         <StatGrid
           avgDaily={avgDailyExpense(data.t, period, now)}
           count={data.t.count}
@@ -126,34 +143,37 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
           savings={savingsRate(data.t)}
         />
 
-        <section className="pt-2">
-          <SectionTitle
-            action={
-              <button type="button" onClick={onSeeAll} className="flex min-h-11 items-center gap-0.5 pl-3 text-[14px] font-medium text-accent-ink">
-                See all
-                <Ico icon={ArrowRight2} size={16} variant="Linear" />
-              </button>
-            }
-          >
-            Recent
-          </SectionTitle>
-          <GlassCard className="py-1.5">
-            {data.recent.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-8 text-ink-3">
-                <Ico icon={Note} size={28} color="var(--ink-3)" />
-                <p className="text-[14px]">No transactions in this period</p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-hairline">
-                {data.recent.map((t) => (
-                  <li key={t.id}>
-                    <TxRow tx={t} category={t.categoryId != null ? catMap.get(t.categoryId) : undefined} accounts={accMap} onClick={() => openTx({ tx: t })} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </GlassCard>
-        </section>
+        <Hideable id="recent">
+          <section className="pt-2">
+            <SectionTitle
+              eye={data.recent.length > 0 ? 'Recent' : undefined}
+              action={
+                <button type="button" onClick={onSeeAll} className="flex min-h-11 items-center gap-0.5 pl-3 text-[14px] font-medium text-accent-ink">
+                  See all
+                  <Ico icon={ArrowRight2} size={16} variant="Linear" />
+                </button>
+              }
+            >
+              Recent
+            </SectionTitle>
+            <GlassCard className="py-1.5">
+              {data.recent.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-ink-3">
+                  <Ico icon={Note} size={28} color="var(--ink-3)" />
+                  <p className="text-[14px]">No transactions in this period</p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-hairline">
+                  {data.recent.map((t) => (
+                    <li key={t.id}>
+                      <TxRow tx={t} category={t.categoryId != null ? catMap.get(t.categoryId) : undefined} accounts={accMap} onClick={() => openTx({ tx: t })} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </GlassCard>
+          </section>
+        </Hideable>
       </motion.div>
 
       <PeriodPicker open={picker} current={spec} onClose={() => setPicker(false)} onApply={setSpec} />

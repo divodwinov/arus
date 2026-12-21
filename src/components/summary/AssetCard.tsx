@@ -1,26 +1,31 @@
 import { ArrowRight2 } from 'iconsax-react'
-import { formatPercent, formatRp, formatRpShort } from '../../lib/format'
+import { formatPercent } from '../../lib/format'
 import { Ico } from '../../lib/icons'
 import type { AssetSummary } from '../../lib/stats'
 import { GlassCard } from '../ui/GlassCard'
+import { EyeButton, useMoney } from '../ui/Hideable'
 import { RollingNumber } from '../ui/RollingNumber'
 
 /** Total aset per hari ini + komposisi per jenis. */
 export function AssetCard({ summary, onOpen }: { summary: AssetSummary; onOpen: () => void }) {
+  const money = useMoney()
   const { value, gain, gainPct, groups } = summary
   const up = gain >= 0
   return (
     <GlassCard>
+      <div className="flex items-center">
+        <p className="text-[14px] text-ink-2">Total wealth · as of today</p>
+        <EyeButton label="Total wealth" />
+      </div>
       <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-3 text-left">
         <div className="min-w-0">
-          <p className="text-[14px] text-ink-2">Total wealth · as of today</p>
           <p className="num mt-1 text-[26px] leading-tight font-bold tracking-[-0.02em] text-ink">
-            <RollingNumber text={formatRp(value)} />
+            <RollingNumber text={money.rp(value)} />
           </p>
           {gainPct !== null && (
             <p className={`num mt-0.5 text-[13px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
-              {up ? '+' : '−'}
-              {formatRpShort(Math.abs(gain))} ({up ? '+' : '−'}
+              {money.hidden ? '' : up ? '+' : '−'}
+              {money.rpShort(Math.abs(gain))} ({up ? '+' : '−'}
               {formatPercent(gainPct, 1)}) <span className="font-normal text-ink-3">vs cost</span>
             </p>
           )}

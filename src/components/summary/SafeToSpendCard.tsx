@@ -5,10 +5,10 @@ import { db } from '../../db/db'
 import { EMPTY_BALANCES, useBalances, useBills, useCachedLiveQuery, useGoals, useGoalTxs } from '../../hooks/data'
 import { billsDueBefore } from '../../lib/bills'
 import { lastPayday, nextPayday, safeToSpend } from '../../lib/budget'
-import { formatRp } from '../../lib/format'
 import { goalProgress } from '../../lib/goals'
 import { Ico } from '../../lib/icons'
 import { GlassCard } from '../ui/GlassCard'
+import { EyeButton, useMoney } from '../ui/Hideable'
 
 const startOfToday = () => {
   const d = new Date()
@@ -32,6 +32,7 @@ export function SafeToSpendCard({
   onSetPayday: () => void
   onSetBudget: () => void
 }) {
+  const money = useMoney()
   const [open, setOpen] = useState(false)
   const balances = useBalances()
   const bills = useBills()
@@ -83,14 +84,23 @@ export function SafeToSpendCard({
 
   return (
     <GlassCard className="space-y-3">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="block w-full text-left" aria-expanded={open}>
-        <div className="flex items-center gap-2">
-          <Ico icon={Wallet3} size={18} color="var(--accent-ink)" />
-          <span className="flex-1 text-[14px] font-medium text-ink-2">Safe to spend today</span>
+      <div className="flex items-center">
+        <Ico icon={Wallet3} size={18} color="var(--accent-ink)" className="mr-2" />
+        <span className="text-[14px] font-medium text-ink-2">Safe to spend today</span>
+        <EyeButton label="Safe to spend today" />
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label="How this is worked out"
+          className="-my-3 -mr-3 ml-auto grid h-11 w-11 shrink-0 place-items-center"
+        >
           <Ico icon={ArrowDown2} size={16} variant="Linear" className={`text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </div>
+        </button>
+      </div>
+      <button type="button" onClick={() => setOpen((v) => !v)} className="-mt-3! block w-full text-left" aria-expanded={open}>
         <p className={`num mt-1 text-[34px] leading-tight font-bold tracking-[-0.02em] ${over || nothingFree ? 'text-expense-ink' : 'text-ink'}`}>
-          {loading ? '—' : formatRp(Math.max(s.leftToday, 0))}
+          {loading ? '—' : money.rp(Math.max(s.leftToday, 0))}
         </p>
         <p className="mt-0.5 text-[13px] text-ink-2">
           {loading ? (
@@ -102,7 +112,7 @@ export function SafeToSpendCard({
                 {s.available < 0 && (
                   <>
                     {' '}
-                    · over by <span className="num font-semibold text-expense-ink">{formatRp(-s.available)}</span>
+                    · over by <span className="num font-semibold text-expense-ink">{money.rp(-s.available)}</span>
                   </>
                 )}
               </>
@@ -111,11 +121,11 @@ export function SafeToSpendCard({
             )
           ) : over ? (
             <>
-              Over today's <span className="num">{formatRp(s.perDay)}</span> by <span className="num font-semibold text-expense-ink">{formatRp(-s.leftToday)}</span>
+              Over today's <span className="num">{money.rp(s.perDay)}</span> by <span className="num font-semibold text-expense-ink">{money.rp(-s.leftToday)}</span>
             </>
           ) : (
             <>
-              <span className="num font-semibold text-ink">{formatRp(s.perDay)}</span> a day until {payday > 1 ? 'payday' : 'the month ends'} ·{' '}
+              <span className="num font-semibold text-ink">{money.rp(s.perDay)}</span> a day until {payday > 1 ? 'payday' : 'the month ends'} ·{' '}
               {s.daysLeft} day{s.daysLeft === 1 ? '' : 's'} left
             </>
           )}
@@ -125,11 +135,11 @@ export function SafeToSpendCard({
         </div>
         <p className="mt-1.5 flex justify-between gap-3 text-[12px] text-ink-3">
           <span>
-            Spent today <span className="num">{formatRp(s.spentToday)}</span>
+            Spent today <span className="num">{money.rp(s.spentToday)}</span>
           </span>
           {budgetMode && !loading && (
             <span className="num">
-              {formatRp(Math.max(leftInPeriod, 0))} left of {formatRp(s.budget)}
+              {money.rp(Math.max(leftInPeriod, 0))} left of {money.rp(s.budget)}
             </span>
           )}
         </p>
@@ -141,18 +151,18 @@ export function SafeToSpendCard({
             <dl className="space-y-1.5 border-t border-hairline pt-3 text-[13px]">
               {budgetMode ? (
                 <>
-                  <Line label={`Budget ${fmtDay(s.last)} – ${fmtDay(periodEnd)}`} value={formatRp(s.budget)} />
-                  <Line label="Spent before today" value={`− ${formatRp(s.spentBefore)}`} />
+                  <Line label={`Budget ${fmtDay(s.last)} – ${fmtDay(periodEnd)}`} value={money.rp(s.budget)} />
+                  <Line label="Spent before today" value={`${money.hidden ? '' : '− '}${money.rp(s.spentBefore)}`} />
                 </>
               ) : (
                 <>
-                  <Line label="In your accounts at the start of today" value={formatRp(s.available + s.reserved)} />
-                  <Line label="Bills due before payday" value={`− ${formatRp(s.billsDue)}`} />
-                  <Line label="Still to save for goals this month" value={`− ${formatRp(s.goalsDue)}`} />
+                  <Line label="In your accounts at the start of today" value={money.rp(s.available + s.reserved)} />
+                  <Line label="Bills due before payday" value={`${money.hidden ? '' : '− '}${money.rp(s.billsDue)}`} />
+                  <Line label="Still to save for goals this month" value={`${money.hidden ? '' : '− '}${money.rp(s.goalsDue)}`} />
                 </>
               )}
-              <Line label={budgetMode ? 'Left at the start of today' : `Free until ${until}`} value={formatRp(s.available)} strong />
-              <Line label={`÷ ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}`} value={`${formatRp(s.perDay)} / day`} strong />
+              <Line label={budgetMode ? 'Left at the start of today' : `Free until ${until}`} value={money.rp(s.available)} strong />
+              <Line label={`÷ ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}`} value={`${money.rp(s.perDay)} / day`} strong />
             </dl>
             <div className="mt-3 flex flex-wrap gap-x-5">
               <button type="button" onClick={onSetPayday} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
@@ -161,7 +171,7 @@ export function SafeToSpendCard({
               </button>
               <button type="button" onClick={onSetBudget} className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-accent-ink">
                 <Ico icon={Edit2} size={15} color="var(--accent-ink)" />
-                {budget > 0 ? `Budget: ${formatRp(budget)}` : 'Set a spending budget'}
+                {budget > 0 ? `Budget: ${money.rp(budget)}` : 'Set a spending budget'}
               </button>
             </div>
           </motion.div>

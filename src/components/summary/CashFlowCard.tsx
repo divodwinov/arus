@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { db, type Transaction } from '../../db/db'
 import { useCachedLiveQuery } from '../../hooks/data'
-import { formatAxis, formatPercent, formatRp, formatRpShort } from '../../lib/format'
+import { formatPercent } from '../../lib/format'
 import { cashFlowMonths, type CashFlowMonth } from '../../lib/stats'
 import { GlassCard, SectionTitle } from '../ui/GlassCard'
+import { useMoney } from '../ui/Hideable'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
 const FONT = { fontFamily: 'Figtree Variable', fontSize: 11 }
@@ -14,6 +15,7 @@ const VIEW_KEY = 'arus-cashflow-view'
 
 /** Last 6 months of income, expenses and net — independent of the period picked above. */
 export function CashFlowCard() {
+  const money = useMoney()
   const now = new Date()
   const from = new Date(now.getFullYear(), now.getMonth() - 5, 1).getTime()
   const txs = useCachedLiveQuery(`cashflow:${from}`, () => db.transactions.where('date').aboveOrEqual(from).toArray(), [from], EMPTY)
@@ -31,6 +33,7 @@ export function CashFlowCard() {
   return (
     <GlassCard>
       <SectionTitle
+        eye="Cash flow"
         action={
           <SegmentedControl<View>
             size="sm"
@@ -43,11 +46,11 @@ export function CashFlowCard() {
           />
         }
       >
-        Cash flow · 6 months
+        Cash flow · 6 mo
       </SectionTitle>
       <p className="-mt-1.5 mb-3 text-[13px] text-ink-2">
-        Net <span className={`num font-bold ${net >= 0 ? 'text-income-ink' : 'text-expense-ink'}`}>{formatRp(net, { sign: true })}</span>
-        <span className="text-ink-3"> · avg {formatRpShort(avg.net)}/month</span>
+        Net <span className={`num font-bold ${net >= 0 ? 'text-income-ink' : 'text-expense-ink'}`}>{money.rp(net, { sign: true })}</span>
+        <span className="text-ink-3"> · avg {money.rpShort(avg.net)}/month</span>
       </p>
 
       {empty ? (
@@ -59,7 +62,7 @@ export function CashFlowCard() {
               <ComposedChart data={months} margin={{ top: 10, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap="28%">
                 <CartesianGrid vertical={false} stroke="var(--hairline)" />
                 <XAxis dataKey="label" tick={FONT} tickLine={false} axisLine={false} tickMargin={6} interval={0} />
-                <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={formatAxis} tickCount={4} />
+                <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={money.axis} tickCount={4} />
                 <Tooltip
                   content={(p) => <FlowTooltip {...(p as TooltipContentProps<number, string>)} />}
                   cursor={{ fill: 'var(--fill-soft)', radius: 10 } as object}
@@ -95,6 +98,7 @@ export function CashFlowCard() {
 }
 
 function FlowTooltip({ active, payload }: TooltipContentProps<number, string>) {
+  const money = useMoney()
   if (!active || !payload?.length) return null
   const m = payload[0].payload as CashFlowMonth
   const row = (label: string, v: string, dot: string, cls = 'text-ink') => (
@@ -112,18 +116,19 @@ function FlowTooltip({ active, payload }: TooltipContentProps<number, string>) {
         {m.label} {m.start.getFullYear()}
         {m.current ? ' · so far' : ''}
       </p>
-      {row('In', formatRp(m.income), 'h-2 w-2 rounded-full bg-income')}
-      {row('Out', formatRp(m.expense), 'h-2 w-2 rounded-[2px] bg-expense')}
-      {row('Net', formatRp(m.net, { sign: true }), 'h-0.5 w-2.5 rounded-full bg-accent-ink', m.net >= 0 ? 'text-income-ink' : 'text-expense-ink')}
+      {row('In', money.rp(m.income), 'h-2 w-2 rounded-full bg-income')}
+      {row('Out', money.rp(m.expense), 'h-2 w-2 rounded-[2px] bg-expense')}
+      {row('Net', money.rp(m.net, { sign: true }), 'h-0.5 w-2.5 rounded-full bg-accent-ink', m.net >= 0 ? 'text-income-ink' : 'text-expense-ink')}
       {m.rate != null && <p className="mt-1 text-ink-3">{m.rate >= 0 ? 'Saved' : 'Overspent'} {formatPercent(m.rate)} of income</p>}
     </div>
   )
 }
 
 function FlowTable({ months, total, avg }: { months: CashFlowMonth[]; total: { income: number; expense: number }; avg: { income: number; expense: number; net: number } }) {
+  const money = useMoney()
   const net = total.income - total.expense
   const cell = 'num py-2 text-right text-[13px]'
-  const signed = (n: number) => <span className={n > 0 ? 'text-income-ink' : n < 0 ? 'text-expense-ink' : 'text-ink-3'}>{formatRpShort(n).replace(/^(?!−)/, n > 0 ? '+' : '')}</span>
+  const signed = (n: number) => <span className={n > 0 ? 'text-income-ink' : n < 0 ? 'text-expense-ink' : 'text-ink-3'}>{n > 0 && !money.hidden ? '+' : ''}{money.rpShort(n)}</span>
   return (
     <table className="w-full table-fixed border-collapse">
       <thead>
@@ -146,8 +151,8 @@ function FlowTable({ months, total, avg }: { months: CashFlowMonth[]; total: { i
               <td colSpan={3} className={`${cell} text-ink-3`}>—</td>
             ) : (
               <>
-                <td className={`${cell} text-ink`}>{formatRpShort(m.income)}</td>
-                <td className={`${cell} text-ink`}>{formatRpShort(m.expense)}</td>
+                <td className={`${cell} text-ink`}>{money.rpShort(m.income)}</td>
+                <td className={`${cell} text-ink`}>{money.rpShort(m.expense)}</td>
                 <td className={`${cell} font-semibold`}>{signed(m.net)}</td>
               </>
             )}
@@ -157,14 +162,14 @@ function FlowTable({ months, total, avg }: { months: CashFlowMonth[]; total: { i
       <tfoot>
         <tr className="border-t border-ink/15 text-ink-2">
           <td className="py-2 text-[13px]">Average</td>
-          <td className={cell}>{formatRpShort(avg.income)}</td>
-          <td className={cell}>{formatRpShort(avg.expense)}</td>
+          <td className={cell}>{money.rpShort(avg.income)}</td>
+          <td className={cell}>{money.rpShort(avg.expense)}</td>
           <td className={`${cell} font-semibold`}>{signed(avg.net)}</td>
         </tr>
         <tr className="text-ink">
           <td className="py-2 text-[13px] font-semibold">Total</td>
-          <td className={`${cell} font-semibold`}>{formatRpShort(total.income)}</td>
-          <td className={`${cell} font-semibold`}>{formatRpShort(total.expense)}</td>
+          <td className={`${cell} font-semibold`}>{money.rpShort(total.income)}</td>
+          <td className={`${cell} font-semibold`}>{money.rpShort(total.expense)}</td>
           <td className={`${cell} font-bold`}>{signed(net)}</td>
         </tr>
       </tfoot>

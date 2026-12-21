@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, Bank, Strongbox, TrendUp } from 'iconsax-react'
-import { formatPercent, formatRp } from '../lib/format'
+import { formatPercent } from '../lib/format'
 import { Ico, type Icon } from '../lib/icons'
 import { GlassCard } from './ui/GlassCard'
+import { EyeButton, useMoney } from './ui/Hideable'
 import { RollingNumber } from './ui/RollingNumber'
 
 interface Part {
@@ -26,11 +27,12 @@ export function WealthCard({
   investCost: number
   counts: { accounts: number; goals: number; assets: number }
 }) {
+  const money = useMoney()
   const total = cash + goals + investValue
   const gain = investValue - investCost
   const up = gain >= 0
   const gainPct = investCost > 0 ? (Math.abs(gain) / investCost) * 100 : null
-  const neg = total < 0
+  const neg = total < 0 && !money.hidden
   const abs = Math.abs(Math.round(total)).toLocaleString('en-US')
 
   const parts: Part[] = [
@@ -57,7 +59,10 @@ export function WealthCard({
       </svg>
 
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] text-ink-2">Total wealth</p>
+        <div className="flex items-center">
+          <p className="text-[14px] text-ink-2">Total wealth</p>
+          <EyeButton label="Total wealth" />
+        </div>
         {gainPct != null && (
           <span
             className={`num flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ${
@@ -72,7 +77,7 @@ export function WealthCard({
 
       <p className="num mt-1.5 flex items-baseline gap-1.5 font-bold tracking-[-0.02em] text-ink">
         <span className="text-[22px] font-normal text-ink-2">{neg ? '−Rp' : 'Rp'}</span>
-        <RollingNumber className="text-[40px] leading-tight" text={abs} />
+        <RollingNumber className="text-[40px] leading-tight" text={money.mask(abs)} />
       </p>
       <p className="mt-0.5 text-[13px] text-ink-3">
         {counts.accounts} account{counts.accounts === 1 ? '' : 's'} · {counts.goals} goal{counts.goals === 1 ? '' : 's'} · {counts.assets} investment
@@ -101,7 +106,7 @@ export function WealthCard({
             </span>
             <span className="shrink-0 text-right">
               <span className="num block text-[15px] font-bold text-ink">
-                <RollingNumber text={formatRp(p.value)} />
+                <RollingNumber text={money.rp(p.value)} />
               </span>
             </span>
           </div>

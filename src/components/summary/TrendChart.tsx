@@ -2,9 +2,9 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
   type TooltipContentProps,
 } from 'recharts'
-import { formatAxis, formatRp } from '../../lib/format'
 import type { DailyPoint, MonthlyPoint } from '../../lib/stats'
 import { GlassCard, SectionTitle } from '../ui/GlassCard'
+import { useMoney } from '../ui/Hideable'
 
 const FONT = { fontFamily: 'Figtree Variable', fontSize: 11 }
 const INCOME = 'var(--income-ink)'
@@ -20,7 +20,7 @@ export function TrendChart({ mode, daily, monthly }: Props) {
   const empty = mode === 'daily' ? daily.every((d) => !d.income && !d.expense) : monthly.every((d) => !d.income && !d.expense)
   return (
     <GlassCard>
-      <SectionTitle action={<Legend />}>{mode === 'daily' ? 'Cumulative trend' : 'By month'}</SectionTitle>
+      <SectionTitle eye="Trend" action={<Legend />}>{mode === 'daily' ? 'Cumulative trend' : 'By month'}</SectionTitle>
       <div className="-mx-1 h-[210px]">
         {empty ? (
           <div className="grid h-full place-items-center text-[14px] text-ink-3">No transactions in this period</div>
@@ -50,6 +50,7 @@ function Legend() {
 }
 
 function GlassTooltip({ active, payload, label }: TooltipContentProps<number, string>) {
+  const money = useMoney()
   if (!active || !payload?.length) return null
   const row = payload[0].payload as { label: string; income: number; expense: number }
   return (
@@ -60,14 +61,14 @@ function GlassTooltip({ active, payload, label }: TooltipContentProps<number, st
           <span className="h-2 w-2 rounded-full bg-income" />
           In
         </span>
-        <span className="font-semibold">{formatRp(row.income)}</span>
+        <span className="font-semibold">{money.rp(row.income)}</span>
       </p>
       <p className="num mt-0.5 flex justify-between gap-4 text-ink">
         <span className="flex items-center gap-1.5 text-ink-2">
           <span className="h-2 w-2 rounded-[2px] bg-expense" />
           Out
         </span>
-        <span className="font-semibold">{formatRp(row.expense)}</span>
+        <span className="font-semibold">{money.rp(row.expense)}</span>
       </p>
     </div>
   )
@@ -88,6 +89,7 @@ function EndLabel(props: { x?: number; y?: number; index?: number; text: string;
 }
 
 function DailyArea({ data }: { data: DailyPoint[] }) {
+  const { axis } = useMoney()
   const last = data.length - 1
   const incAbove = (data[last]?.income ?? 0) >= (data[last]?.expense ?? 0)
   return (
@@ -113,7 +115,7 @@ function DailyArea({ data }: { data: DailyPoint[] }) {
           minTickGap={24}
           tickMargin={6}
         />
-        <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={formatAxis} tickCount={4} />
+        <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={axis} tickCount={4} />
         <Tooltip
           content={(p) => <GlassTooltip {...(p as TooltipContentProps<number, string>)} />}
           cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1, strokeDasharray: '3 3' }}
@@ -143,13 +145,14 @@ function DailyArea({ data }: { data: DailyPoint[] }) {
 }
 
 function MonthlyBars({ data }: { data: MonthlyPoint[] }) {
+  const { axis } = useMoney()
   const thin = data.length > 6
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 10, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap={thin ? '22%' : '30%'}>
         <CartesianGrid vertical={false} stroke="var(--hairline)" />
         <XAxis dataKey="label" tick={FONT} tickLine={false} axisLine={false} tickMargin={6} interval={0} />
-        <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={formatAxis} tickCount={4} />
+        <YAxis tick={FONT} tickLine={false} axisLine={false} width={44} tickFormatter={axis} tickCount={4} />
         <Tooltip
           content={(p) => <GlassTooltip {...(p as TooltipContentProps<number, string>)} />}
           cursor={{ fill: 'var(--fill-soft)', radius: 10 } as object}

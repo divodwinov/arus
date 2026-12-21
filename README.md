@@ -79,6 +79,9 @@ buka aset → kategori → ganti ke **Dark mode**.
 - **Pemilih periode**: defaultnya *bulan ini s.d. hari ini*. Kalau tanggal gajian sudah diatur, defaultnya jadi **Since payday** (dari gajian terakhir s.d. hari ini, dibandingkan dengan jumlah hari yang sama sejak gajian sebelumnya). Tab **Quick** (Today, Last 7/30 days, Last month,
   Last 3 months, Year to date), **Month** (satu bulan atau rentang bulan), **Dates** (rentang tanggal bebas di kalender).
 
+- **Ikon mata** di samping judul tiap kartu nominal (Summary & Assets): menyembunyikan angkanya jadi `Rp ••••••`, termasuk di sumbu grafik dan tooltip.
+  Pilihannya diingat di HP. Kartu yang isinya sama (Total wealth, Savings goals, Cash balance ↔ Bank & e-wallet) ikut tersembunyi di kedua layar. Persentase tetap terlihat.
+
 ### 2. Activity
 - Tombol **List / Calendar** (pilihan terakhir diingat).
 - **Kalender**: grid bulan (mulai Senin) yang menampilkan **uang keluar (merah) & masuk (hijau) tiap hari**, warna kotak makin pekat

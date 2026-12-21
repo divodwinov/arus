@@ -2,25 +2,28 @@ import { Add, ArrowRight2 } from 'iconsax-react'
 import type { Goal } from '../db/db'
 import { useGoals, useGoalTxs } from '../hooks/data'
 import { useEditors } from '../editors/context'
-import { formatPercent, formatRpShort, monthShort } from '../lib/format'
+import { formatPercent, monthShort } from '../lib/format'
 import { goalProgress, type GoalProgress } from '../lib/goals'
 import { Ico } from '../lib/icons'
 import { GoalBar } from './GoalRing'
 import { CategoryBadge } from './ui/CategoryBadge'
 import { GlassCard, SectionTitle } from './ui/GlassCard'
+import { useMoney } from './ui/Hideable'
+import type { Money } from '../lib/privacy'
 
 /** What to show under a goal's name: the monthly amount, the finish estimate, or that it's done. */
-export function goalHint(g: Goal, p: GoalProgress): string {
+function goalHint(g: Goal, p: GoalProgress, money: Money): string {
   if (p.status === 'done') return 'Reached'
-  if (p.status === 'overdue') return `${formatRpShort(p.remaining)} to go · past deadline`
+  if (p.status === 'overdue') return `${money.rpShort(p.remaining)} to go · past deadline`
   if (p.perMonth != null) {
     const d = new Date(g.deadline!)
-    return `${p.status === 'behind' ? 'Behind · ' : ''}${formatRpShort(p.perMonth)}/mo · ${monthShort(d.getMonth())} ${d.getFullYear()}`
+    return `${p.status === 'behind' ? 'Behind · ' : ''}${money.rpShort(p.perMonth)}/mo · ${monthShort(d.getMonth())} ${d.getFullYear()}`
   }
-  return p.eta ? `${formatRpShort(p.remaining)} to go · ~${monthShort(p.eta.getMonth())} ${p.eta.getFullYear()}` : `${formatRpShort(p.remaining)} to go`
+  return p.eta ? `${money.rpShort(p.remaining)} to go · ~${monthShort(p.eta.getMonth())} ${p.eta.getFullYear()}` : `${money.rpShort(p.remaining)} to go`
 }
 
 export function GoalRow({ goal, progress, onClick }: { goal: Goal; progress: GoalProgress; onClick: () => void }) {
+  const money = useMoney()
   const behind = progress.status === 'behind' || progress.status === 'overdue'
   return (
     <button type="button" onClick={onClick} className="flex min-h-[72px] w-full items-center gap-3 py-3 text-left">
@@ -33,9 +36,9 @@ export function GoalRow({ goal, progress, onClick }: { goal: Goal; progress: Goa
         <GoalBar pct={progress.pct} color={goal.color} className="mt-1.5" />
         <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[12px]">
           <p className="num truncate text-ink-3">
-            {formatRpShort(progress.saved)} <span className="opacity-70">of {formatRpShort(goal.target).replace('Rp ', '')}</span>
+            {money.rpShort(progress.saved)} <span className="opacity-70">of {money.rpShort(goal.target).replace('Rp ', '')}</span>
           </p>
-          <p className={`num shrink-0 ${behind ? 'text-[#D98E04]' : progress.status === 'done' ? 'text-income-ink' : 'text-ink-3'}`}>{goalHint(goal, progress)}</p>
+          <p className={`num shrink-0 ${behind ? 'text-[#D98E04]' : progress.status === 'done' ? 'text-income-ink' : 'text-ink-3'}`}>{goalHint(goal, progress, money)}</p>
         </div>
       </div>
     </button>
@@ -50,6 +53,7 @@ export function GoalsCard({ onSeeAll }: { onSeeAll: () => void }) {
   return (
     <section className="pt-2">
       <SectionTitle
+        eye={goals.length > 0 ? 'Savings goals' : undefined}
         action={
           goals.length > 0 ? (
             <button type="button" onClick={onSeeAll} className="flex min-h-11 items-center gap-0.5 pl-3 text-[14px] font-medium text-accent-ink">

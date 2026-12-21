@@ -4,6 +4,7 @@ import type { Bill } from '../db/db'
 import { payBill, undoPayBill } from '../db/ops'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
 import { FieldGroup, FieldRow, MoneyInput } from '../components/ui/Form'
+import { useMoney } from '../components/ui/Hideable'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
 import { useBills, useCategoryMap } from '../hooks/data'
@@ -31,6 +32,7 @@ export const stateColor = (s: BillStatus) =>
 
 /** One bill: icon, name, when it's due, amount, and a Pay button when it's close. */
 export function BillRow({ bill, onOpen, onPay, now = new Date() }: { bill: Bill; onOpen: () => void; onPay: () => void; now?: Date }) {
+  const money = useMoney()
   const catMap = useCategoryMap()
   const cat = bill.categoryId != null ? catMap.get(bill.categoryId) : undefined
   const s = billStatus(bill, now)
@@ -46,7 +48,7 @@ export function BillRow({ bill, onOpen, onPay, now = new Date() }: { bill: Bill;
             {s.unpaid > 1 && bill.active ? ` · ${s.unpaid} months unpaid` : ''}
           </span>
         </span>
-        <span className="num shrink-0 text-[15px] font-semibold text-ink">{formatRp(bill.amount)}</span>
+        <span className="num shrink-0 text-[15px] font-semibold text-ink">{money.rp(bill.amount)}</span>
       </button>
       {payable && (
         <button
