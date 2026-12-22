@@ -92,7 +92,7 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
         {type === 'expense' && (
           <section>
             <FieldGroup>
-              <FieldRow label="Budget per pay period">
+              <FieldRow label="Budget per period">
                 <MoneyInput value={budget} onChange={setBudget} />
               </FieldRow>
             </FieldGroup>

@@ -10,7 +10,7 @@ export function FieldGroup({ children, className = '' }: { children: ReactNode; 
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex min-h-[52px] items-center gap-3">
-      <span className="w-[84px] shrink-0 text-[14px] text-ink-2">{label}</span>
+      <span className="min-w-[108px] shrink-0 text-[14px] whitespace-nowrap text-ink-2">{label}</span>
       <span className="min-w-0 flex-1">{children}</span>
     </label>
   )

@@ -139,7 +139,7 @@ export function DebtForm({ open, opts, onClose, onNewAccount }: { open: boolean;
 
         <section>
           <FieldGroup>
-            <FieldRow label="Monthly instalment">
+            <FieldRow label="Instalment">
               <MoneyInput value={monthly} onChange={setMonthly} />
             </FieldRow>
             {monthly > 0 && (
@@ -160,7 +160,7 @@ export function DebtForm({ open, opts, onClose, onNewAccount }: { open: boolean;
             )}
           </FieldGroup>
           <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">
-            Optional. Adds it to Monthly bills: a reminder before it's due and one tap to mark it paid. It stops once the debt is paid off.
+            Optional, per month. Adds it to Monthly bills: a reminder before it's due and one tap to mark it paid. It stops once the debt is paid off.
           </p>
         </section>
 

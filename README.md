@@ -158,7 +158,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - **Total wealth** = semua rekening + target tabungan + semua investasi, dengan rincian *Bank & e-wallet*, *Savings goals* dan *Investments*.
   Kalau ada utang, judulnya jadi **Net worth** (aset dikurangi sisa utang) dan baris *Debts* muncul di rinciannya; kartu di Summary juga ikut.
 - **Debts**: pinjaman, kartu kredit, paylater, atau utang ke teman. Isi total utang dan yang sudah dibayar sebelum pakai Arus;
-  sisa dan progresnya dihitung dari pengeluaran yang terhubung ke utang itu. **Monthly instalment** (opsional) otomatis jadi tagihan bulanan
+  sisa dan progresnya dihitung dari pengeluaran yang terhubung ke utang itu. **Instalment** per bulan (opsional) otomatis jadi tagihan bulanan
   dengan pengingat dan tombol *Paid*, lalu berhenti sendiri saat lunas. Tombol **Pay** membayar cicilannya, atau membuka form pengeluaran
   yang sudah terisi kalau tidak ada cicilan bulanan. Hapus utang → pembayarannya tetap ada sebagai pengeluaran biasa.
 - **Pilih bank/e-wallet** dari grid **logo asli** (BCA, BRI, Mandiri, BNI, BSI, Jago, SeaBank, blu, CIMB, Jenius, Permata, Danamon, BTN, OCBC, GoPay, OVO, DANA, ShopeePay, LinkAja, dll.):
@@ -183,7 +183,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
 - **Drag untuk mengurutkan** (urutan tersimpan).
 - Edit nama, warna (12 warna + pemilih warna bebas), ikon (grid Iconsax), dan **kata kunci** untuk auto-kategori scan.
-- **Budget per pay period** untuk kategori pengeluaran (opsional): bar sisa budget tampil di bawah nama kategori.
+- **Budget per period** (gajian ke gajian) untuk kategori pengeluaran (opsional): bar sisa budget tampil di bawah nama kategori.
 - Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
 
 ### 9. Settings
