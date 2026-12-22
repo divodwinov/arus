@@ -110,7 +110,12 @@ export function DebtForm({ open, opts, onClose, onNewAccount }: { open: boolean;
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="KPR, motor loan, credit card…" className="text-[18px]! font-semibold" />
         </div>
 
-        <SegmentedControl value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: DEBT_KIND_LABEL[k] }))} />
+        <SegmentedControl
+          value={kind}
+          onChange={setKind}
+          options={KINDS.map((k) => ({ value: k, label: DEBT_KIND_LABEL[k] }))}
+          className="[&_button]:px-1.5 [&_button]:text-[13px] [&_button]:whitespace-nowrap"
+        />
 
         <section>
           <FieldGroup>
