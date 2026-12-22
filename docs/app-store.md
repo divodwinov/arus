@@ -43,14 +43,29 @@ Foto struk atau pilih screenshot bukti transfer. Nama toko, total, dan tanggal t
 AMAN JAJAN BERAPA HARI INI?
 Atur tanggal gajian dan budget per periode. Arus membagi sisanya per hari sampai gajian berikutnya. Jatah yang tidak terpakai hari ini otomatis menambah jatah besok.
 
+BUDGET PER KATEGORI
+Kasih batas untuk makan, transport, atau belanja. Bar-nya menunjukkan sisa jatah sampai gajian, dan Arus memberi tahu saat hampir habis atau sudah lewat.
+
 TAGIHAN BULANAN
 Listrik, internet, kos, langganan: Arus mengingatkan sehari sebelum jatuh tempo. Tap Paid, dan pengeluarannya tercatat dari rekening yang benar.
 
 SEMUA REKENING, SATU TEMPAT
 Bank, e-wallet, dan tunai dengan saldo masing-masing. Transfer antar rekening, top up, dan tarik tunai tidak dihitung sebagai pengeluaran.
 
+UTANG DAN CICILAN
+Pinjaman, kartu kredit, paylater, atau utang ke teman: lihat sisa utang dan catat cicilannya. Kekayaan bersihmu dihitung otomatis dari aset dikurangi utang.
+
 ASET DAN TARGET TABUNGAN
 Emas dihitung per gram lengkap dengan untung-ruginya, investasi, dan target tabungan dengan setoran per bulan.
+
+SKOR KESEHATAN KEUANGAN
+Satu angka 0-100 dari porsi yang kamu sisihkan, dana darurat, utang, serta tagihan dan budget, lengkap dengan rinciannya.
+
+PISAHKAN UANG PRIBADI DAN BISNIS
+Buat beberapa buku. Tiap buku punya rekening, transaksi, budget, dan tagihannya sendiri.
+
+SEMUA PENGINGAT DI SATU TEMPAT
+Lonceng di halaman utama mengumpulkan tagihan yang dekat, budget yang hampir habis, dan target yang tertinggal.
 
 LIHAT POLANYA
 Ringkasan per periode, kalender pengeluaran harian, cash flow 6 bulan, pengeluaran per kategori, dan laporan PDF yang bisa dibagikan.
@@ -86,14 +101,29 @@ Take a photo of a receipt or pick a payment screenshot. The shop, total and date
 SAFE TO SPEND TODAY
 Set your payday and a budget per pay period. Arus splits what's left over the days until payday, and what you don't spend today is added to tomorrow.
 
+CATEGORY BUDGETS
+Set a limit for food, transport or shopping. A bar shows what's left until payday, and Arus tells you when a budget is nearly used up or over.
+
 MONTHLY BILLS
 Get a reminder the day before a bill is due, then tap Paid to log it from the right account.
 
 ALL YOUR ACCOUNTS
 Banks, e-wallets and cash with their own balances. Transfers, top-ups and cash withdrawals don't count as spending.
 
+DEBTS AND INSTALMENTS
+Loans, credit cards, pay later or money owed to a friend: see what's left and log each payment. Your net worth is worked out from assets minus debts.
+
 ASSETS AND GOALS
 Gold by the gram with its gain or loss, investments, and savings goals with a monthly amount.
+
+FINANCIAL HEALTH SCORE
+One number from 0 to 100, based on how much you keep, your emergency fund, your debts, and your bills and budgets, with the breakdown.
+
+KEEP PERSONAL AND BUSINESS APART
+Create several books, each with its own accounts, transactions, budgets and bills.
+
+EVERY ALERT IN ONE PLACE
+The bell on the home screen collects bills coming up, budgets running low and goals falling behind.
 
 SEE THE PATTERN
 Summary by period, a daily spending calendar, 6-month cash flow, spending by category, and a shareable PDF report.
@@ -105,10 +135,12 @@ No account, no ads, your records stay on your device, works offline, an eye butt
 
 Answer **"No, we do not collect data from this app."** The iPhone app stores everything on the device, reads receipts on the device, and schedules reminders as local notifications; it sends nothing to a server. (Web Push is only in the web version.)
 
+The same answer is in the app's privacy manifest, `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no collected data, and one required-reason API (file timestamps, reason C617.1, used by the Filesystem plugin for exports and backups). Update that file if a new plugin needs another reason.
+
 ## Notes for App Review
 
 > Arus needs no sign-in. On first launch it shows sample data so every screen can be tried; it can be removed in Settings → Remove sample data.
-> To try the main features: tap the "kopi 22rb pake gopay…" box on Summary and send a sentence such as "lunch 35k"; tap Receipt to scan a receipt photo (read on-device); Settings → Payday and Spending budget for the "Safe to spend today" card; Settings → Monthly bills for bill reminders (local notifications).
+> To try the main features: tap the "kopi 22rb pake gopay…" box on Summary and send a sentence such as "lunch 35k"; tap Receipt to scan a receipt photo (read on-device); Settings → Payday and Spending budget for the "Safe to spend today" card; Settings → Monthly bills for bill reminders (local notifications); Assets → Debts for loans and instalments; Settings → Books → Add book for a separate, empty book.
 > All data stays on the device. The app works offline.
 
 ## Before submitting
