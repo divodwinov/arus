@@ -7,7 +7,6 @@ import { initDatabase } from './db/seed'
 import { PhoneFrame } from './PhoneFrame'
 import { isNative } from './lib/native'
 import { watchTheme } from './lib/theme'
-import { catchRedirect } from './lib/drive'
 
 /** Tunggu Figtree termuat (maks 1,5 dtk) supaya tidak ada kilasan font sistem. */
 async function fontsReady() {
@@ -18,9 +17,6 @@ async function fontsReady() {
 }
 
 watchTheme()
-
-// back from Google Drive sign-in: take the token out of the URL before anything else
-catchRedirect()
 
 const root = createRoot(document.getElementById('root')!)
 const inFrame = new URLSearchParams(location.search).has('frame')

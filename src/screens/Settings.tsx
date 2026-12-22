@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowRight2, Data, DocumentDownload, DocumentUpload, ExportSquare, InfoCircle, Key, Lock1, Refresh2, ScanBarcode,
   AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2, Calendar, ReceiptText, Notification, Clock, MoneyRecive, SecuritySafe,
-  CloudAdd, CloudChange, CloudCross,
 } from 'iconsax-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db, setSetting } from '../db/db'
@@ -18,8 +17,7 @@ import { formatRp } from '../lib/format'
 import { useEditors } from '../editors/context'
 import { paydayLabel } from '../editors/BillsSheet'
 import { notificationPermission, requestNotificationPermission } from '../lib/reminders'
-import { buildBackup, exportBackup, exportCsv, parseBackup, readBackup, restoreBackup } from '../lib/backup'
-import { downloadBackup, driveAvailable, NeedsSignIn, signedIn, signIn, signOut, takeResumed, uploadBackup, type DriveAction } from '../lib/drive'
+import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backup'
 import { pickFile } from '../lib/files'
 import { Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
@@ -114,39 +112,6 @@ export function Settings() {
   }
 
   const backup = () => run(exportBackup, (n) => `Backup saved · ${n} transactions`)
-
-  // Google Drive (web app only): sign in by redirect when needed, then finish the action
-  const lastDriveAt = useSetting<number | null>('lastDriveBackupAt', null)
-  const [driveIn, setDriveIn] = useState(signedIn)
-  const [driveBusy, setDriveBusy] = useState(false)
-  const drive = async (action: DriveAction) => {
-    if (!signedIn()) return signIn(action)
-    setDriveIn(true)
-    setDriveBusy(true)
-    try {
-      if (action === 'backup') {
-        const { json, count } = await buildBackup()
-        await uploadBackup(json)
-        const now = Date.now()
-        await Promise.all([setSetting('lastBackupAt', now), setSetting('lastDriveBackupAt', now)])
-        toast({ message: `Saved to Google Drive · ${count} transactions` })
-      } else {
-        const text = await downloadBackup()
-        if (text == null) toast({ message: 'No Arus backup in your Google Drive yet' })
-        else setConfirm({ restore: parseBackup(text) })
-      }
-    } catch (e) {
-      if (e instanceof NeedsSignIn) return signIn(action)
-      toast({ message: (e as Error).message || 'Google Drive is not reachable' })
-    } finally {
-      setDriveBusy(false)
-    }
-  }
-  useEffect(() => {
-    const a = takeResumed()
-    if (a) void drive(a)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   const csv = () => run(exportCsv, (n) => `CSV exported · ${n} transactions`)
   const pickRestore = async () => {
     const f = await pickFile('application/json,.json')
@@ -277,28 +242,6 @@ export function Settings() {
         <RowButton icon={ExportSquare} label="Export CSV" onClick={csv} />
         <RowButton icon={Trash} label="Delete all transactions" danger onClick={() => setConfirm('deleteAll')} />
       </Group>
-
-      {driveAvailable && (
-        <Group
-          title="Google Drive"
-          footer={`${lastDriveAt ? `Last saved: ${new Date(lastDriveAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. ` : ''}Saved as "Arus backup.json" in your own Google Drive, sent straight from this phone. Arus can only see files it made.`}
-        >
-          <RowButton icon={CloudAdd} label={driveBusy ? 'Working…' : 'Back up to Google Drive'} onClick={() => !driveBusy && void drive('backup')} />
-          <RowButton icon={CloudChange} label="Restore from Google Drive" onClick={() => !driveBusy && void drive('restore')} />
-          {driveIn && (
-            <RowButton
-              icon={CloudCross}
-              label="Sign out of Google"
-              danger
-              onClick={() => {
-                void signOut()
-                setDriveIn(false)
-                toast({ message: 'Signed out of Google Drive' })
-              }}
-            />
-          )}
-        </Group>
-      )}
 
       <Group title="Sample data" footer="Sample data lets you try the app. Anything you record yourself is never removed.">
         <Row icon={Data} label="Sample transactions" value={`${counts.sampleTx}`} />

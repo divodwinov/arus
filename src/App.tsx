@@ -4,7 +4,6 @@ import { LockScreen } from './components/LockScreen'
 import { ReminderSync } from './components/ReminderSync'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { isNative } from './lib/native'
-import { hasResumed } from './lib/drive'
 import { TabBar, type TabKey } from './components/ui/TabBar'
 import { ToastProvider } from './components/ui/Toast'
 import { EditorProvider } from './editors/Editors'
@@ -15,8 +14,7 @@ import { Settings } from './screens/Settings'
 import { Summary } from './screens/Summary'
 
 export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
-  // back from Google Drive sign-in: finish in Settings
-  const [tab, setTab] = useState<TabKey>(() => (hasResumed() ? 'settings' : 'summary'))
+  const [tab, setTab] = useState<TabKey>('summary')
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
