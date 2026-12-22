@@ -71,8 +71,8 @@ export default defineConfig({
         globIgnores: ['tesseract/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
-        // the privacy policy is its own page, not the app
-        navigateFallbackDenylist: [/^\/privacy/],
+        // the privacy and support pages are their own pages, not the app
+        navigateFallbackDenylist: [/^\/(privacy|support)/],
         cleanupOutdatedCaches: true,
         // push notifications (public/push-sw.js)
         importScripts: ['push-sw.js'],

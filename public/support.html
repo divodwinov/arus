@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bantuan · Arus</title>
+    <meta name="description" content="Bantuan dan kontak Arus." />
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root { color-scheme: light dark; --ink: #1e2b2e; --ink2: #4b5b5e; --bg: #f5efe6; --card: #fffdf9; --teal: #0a7182; --line: rgba(30, 43, 46, 0.12); }
+      @media (prefers-color-scheme: dark) { :root { --ink: #eef3f4; --ink2: #b4c3c5; --bg: #06343c; --card: #0b4049; --teal: #6fd0dc; --line: rgba(238, 243, 244, 0.14); } }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 40px 22px 64px; }
+      header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+      header img { width: 52px; height: 52px; border-radius: 12px; }
+      h1 { font-size: 30px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+      h2 { font-size: 20px; margin: 34px 0 8px; letter-spacing: -0.01em; }
+      p, li { color: var(--ink2); } strong { color: var(--ink); }
+      .meta { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+      .card p { margin: 0; color: var(--ink); }
+      nav { font-size: 15px; margin: 0 0 18px; } a { color: var(--teal); }
+      hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0 8px; }
+      ul { padding-left: 22px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><img src="/pwa-192x192.png" alt="" /><h1>Bantuan Arus</h1></header>
+      <p class="meta">Help &amp; contact · <a href="#en">English below</a></p>
+      <div class="card"><p>Ada pertanyaan, saran, atau masalah? Kirim email ke <a href="mailto:arus.support@gmail.com"><strong>arus.support@gmail.com</strong></a>. Sebutkan model iPhone dan versi iOS kalau melaporkan masalah.</p></div>
+      <h2>Pertanyaan umum</h2>
+      <p><strong>Datanya disimpan di mana?</strong> Di HP kamu sendiri. Arus tidak punya akun dan tidak menyimpan catatanmu di server.</p>
+      <p><strong>Ganti HP, datanya ikut?</strong> Buat cadangan di Settings → Back up, lalu pulihkan di HP baru lewat Settings → Restore from backup.</p>
+      <p><strong>Pengingat tidak muncul?</strong> Pastikan notifikasi Arus diizinkan di Settings iPhone, lalu nyalakan Daily reminder to log atau Bill reminders di Settings Arus.</p>
+      <p><a href="/privacy">Kebijakan privasi</a></p>
+      <hr />
+      <h1 id="en" style="margin-top: 24px">Arus Support</h1>
+      <div class="card" style="margin-top: 18px"><p>Questions, ideas or a problem? Email <a href="mailto:arus.support@gmail.com"><strong>arus.support@gmail.com</strong></a>. For a problem, include your iPhone model and iOS version.</p></div>
+      <h2>Common questions</h2>
+      <p><strong>Where is my data?</strong> On your own phone. Arus has no accounts and keeps no records on a server.</p>
+      <p><strong>New phone?</strong> Make a backup in Settings → Back up, then use Settings → Restore from backup on the new phone.</p>
+      <p><strong>No reminders?</strong> Allow notifications for Arus in iPhone Settings, then turn on Daily reminder to log or Bill reminders in Arus Settings.</p>
+      <p><a href="/privacy">Privacy policy</a></p>
+    </main>
+  </body>
+</html>

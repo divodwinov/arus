@@ -14,7 +14,8 @@ Copy for App Store Connect. Character limits are Apple's; the counts are checked
 | Price | Free |
 | Age rating | 4+ (answer "None" to every question) |
 | Privacy Policy URL | https://arus-keuangan.pages.dev/privacy |
-| Support URL | https://github.com/divodwinov/arus/issues |
+| Support URL | https://arus-keuangan.pages.dev/support |
+| Support email | arus.support@gmail.com |
 | Marketing URL | https://arus-keuangan.pages.dev |
 | Copyright | 2026 [your name or business name] |
 
