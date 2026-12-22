@@ -211,6 +211,10 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
 - Kartu panduan **install ke Home Screen** (hanya muncul di Safari iOS) & **pengingat backup** (jika >30 hari).
 
+- **Google Drive** (hanya versi web, muncul kalau `VITE_GOOGLE_CLIENT_ID` diisi): *Back up to Google Drive* menyimpan cadangan lengkap sebagai
+  `Arus backup.json` di Drive pengguna (ditimpa tiap kali), *Restore from Google Drive* memulihkannya. Login lewat redirect ke Google (OAuth implicit,
+  scope `drive.file`: Arus hanya melihat berkas buatannya sendiri). Token 1 jam disimpan di perangkat. Langsung dari HP ke Drive, tanpa server Arus.
+
 ### 10. PWA & offline
 - Bisa di-install ke Home Screen iPhone, tampil fullscreen (standalone) dengan ikon & splash sendiri.
 - **Service worker** (Workbox): semua file aplikasi di-cache → dibuka tanpa internet.

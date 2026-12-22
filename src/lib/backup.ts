@@ -72,8 +72,8 @@ interface BackupFile {
   transactions: (Omit<Transaction, 'photo'> & { photo?: string })[]
 }
 
-/** Full backup including receipt photos (as base64 data URLs). */
-export async function exportBackup() {
+/** Full backup including receipt photos (as base64 data URLs), as JSON text. */
+export async function buildBackup(): Promise<{ json: string; count: number }> {
   const [categories, assets, accounts, goals, bills, debts, settings, txs] = await Promise.all([
     db.categories.toArray(),
     db.assets.toArray(),
@@ -99,9 +99,23 @@ export async function exportBackup() {
     settings: settings.filter((s) => s.key !== 'pinHash'),
     transactions,
   }
-  await saveFile(new Blob([JSON.stringify(file)], { type: 'application/json' }), `arus-backup-${todayStamp()}.json`)
+  return { json: JSON.stringify(file), count: txs.length }
+}
+
+/** Save the backup as a file (share sheet on iPhone). */
+export async function exportBackup() {
+  const { json, count } = await buildBackup()
+  await saveFile(new Blob([json], { type: 'application/json' }), `arus-backup-${todayStamp()}.json`)
   await setSetting('lastBackupAt', Date.now())
-  return txs.length
+  return count
+}
+
+export function parseBackup(text: string): BackupFile {
+  const data = JSON.parse(text) as BackupFile
+  if (data?.app !== 'arus' || !Array.isArray(data.transactions) || !Array.isArray(data.categories)) {
+    throw new Error('This file is not an Arus backup.')
+  }
+  return data
 }
 
 export async function readBackup(file: File): Promise<BackupFile> {
