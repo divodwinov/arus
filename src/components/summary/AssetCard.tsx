@@ -7,21 +7,26 @@ import { EyeButton, useMoney } from '../ui/Hideable'
 import { RollingNumber } from '../ui/RollingNumber'
 
 /** Total aset per hari ini + komposisi per jenis. */
-export function AssetCard({ summary, onOpen }: { summary: AssetSummary; onOpen: () => void }) {
+export function AssetCard({ summary, debts = 0, onOpen }: { summary: AssetSummary; debts?: number; onOpen: () => void }) {
   const money = useMoney()
   const { value, gain, gainPct, groups } = summary
   const up = gain >= 0
   return (
     <GlassCard>
       <div className="flex items-center">
-        <p className="text-[14px] text-ink-2">Total wealth · as of today</p>
-        <EyeButton label="Total wealth" />
+        <p className="text-[14px] text-ink-2">{debts > 0 ? 'Net worth' : 'Total wealth'} · as of today</p>
+        <EyeButton label={debts > 0 ? 'Net worth' : 'Total wealth'} />
       </div>
       <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-3 text-left">
         <div className="min-w-0">
           <p className="num mt-1 text-[26px] leading-tight font-bold tracking-[-0.02em] text-ink">
-            <RollingNumber text={money.rp(value)} />
+            <RollingNumber text={money.rp(value - debts)} />
           </p>
+          {debts > 0 && (
+            <p className="num mt-0.5 text-[13px] text-ink-3">
+              {money.rpShort(value)} assets · <span className="text-expense-ink">{money.rpShort(debts)} debts</span>
+            </p>
+          )}
           {gainPct !== null && (
             <p className={`num mt-0.5 text-[13px] font-medium ${up ? 'text-income-ink' : 'text-expense-ink'}`}>
               {money.hidden ? '' : up ? '+' : '−'}

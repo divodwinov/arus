@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Bank, Strongbox, TrendUp } from 'iconsax-react'
+import { ArrowDown, ArrowUp, Bank, Card, Strongbox, TrendUp } from 'iconsax-react'
 import { formatPercent } from '../lib/format'
 import { Ico, type Icon } from '../lib/icons'
 import { GlassCard } from './ui/GlassCard'
@@ -19,16 +19,19 @@ export function WealthCard({
   goals,
   investValue,
   investCost,
+  debts = 0,
   counts,
 }: {
   cash: number
   goals: number
   investValue: number
   investCost: number
+  /** still owed on debts; makes this net worth */
+  debts?: number
   counts: { accounts: number; goals: number; assets: number }
 }) {
   const money = useMoney()
-  const total = cash + goals + investValue
+  const total = cash + goals + investValue - debts
   const gain = investValue - investCost
   const up = gain >= 0
   const gainPct = investCost > 0 ? (Math.abs(gain) / investCost) * 100 : null
@@ -60,8 +63,8 @@ export function WealthCard({
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center">
-          <p className="text-[14px] text-ink-2">Total wealth</p>
-          <EyeButton label="Total wealth" />
+          <p className="text-[14px] text-ink-2">{debts > 0 ? 'Net worth' : 'Total wealth'}</p>
+          <EyeButton label={debts > 0 ? 'Net worth' : 'Total wealth'} />
         </div>
         {gainPct != null && (
           <span
@@ -111,6 +114,22 @@ export function WealthCard({
             </span>
           </div>
         ))}
+        {debts > 0 && (
+          <div className="flex min-h-[56px] items-center gap-3 py-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-expense/14">
+              <Ico icon={Card} size={19} color="#FF7A85" variant="Bold" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-medium text-ink">Debts</span>
+              <span className="num block truncate text-[12px] text-ink-3">
+                {positive > 0 ? `${formatPercent((debts / positive) * 100)} of assets` : 'still to pay'}
+              </span>
+            </span>
+            <span className="num shrink-0 text-[15px] font-bold text-expense-ink">
+              <RollingNumber text={money.hidden ? money.rp(debts) : `−${money.rp(debts)}`} />
+            </span>
+          </div>
+        )}
       </div>
     </GlassCard>
   )

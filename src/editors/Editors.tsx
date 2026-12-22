@@ -20,6 +20,7 @@ import { ScanSheet, type ScanState } from './ScanSheet'
 import { GoalMapCtx, useGoals, useSetting } from '../hooks/data'
 import { hapticSuccess } from '../lib/native'
 import { BillForm, type BillFormOpts } from './BillForm'
+import { DebtForm, type DebtFormOpts } from './DebtForm'
 import { BillsSheet, BudgetSheet, PaydaySheet } from './BillsSheet'
 import { TxForm, type TxOpenOpts } from './TxForm'
 
@@ -53,6 +54,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [goalView, setGoalView] = useState<{ open: boolean; id: number | null }>({ open: false, id: null })
   const [goalForm, openGoalFormSlot, closeGoalForm] = useSlot<GoalFormOpts>({})
   const [billForm, openBillFormSlot, closeBillForm] = useSlot<BillFormOpts>({})
+  const [debtForm, openDebtFormSlot, closeDebtForm] = useSlot<DebtFormOpts>({})
   const [billsOpen, setBillsOpen] = useState(false)
   const [paydayOpen, setPaydayOpen] = useState(false)
   const payday = useSetting<number>('paydayDay', 1)
@@ -183,10 +185,11 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       scan: startScan,
       openBills: () => setBillsOpen(true),
       openBillForm: (o = {}) => openBillFormSlot(o),
+      openDebtForm: (o = {}) => openDebtFormSlot(o),
       openPayday: () => setPaydayOpen(true),
       openBudget: () => setBudgetOpen(true),
     }),
-    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, openBillFormSlot, startScan],
+    [openTxSlot, openCatSlot, openAssetSlot, openAccSlot, openGoalFormSlot, openGoalMoneySlot, openBillFormSlot, openDebtFormSlot, startScan],
   )
 
   return (
@@ -237,6 +240,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       />
       <BillsSheet open={billsOpen} onClose={() => setBillsOpen(false)} onEdit={(bill) => openBillFormSlot({ bill })} onNew={() => openBillFormSlot({})} />
       <BillForm key={`bf${billForm.key}`} open={billForm.open} opts={billForm.opts} onClose={closeBillForm} onNewAccount={(onCreated) => openAccSlot({ onCreated })} />
+      <DebtForm key={`df${debtForm.key}`} open={debtForm.open} opts={debtForm.opts} onClose={closeDebtForm} onNewAccount={(onCreated) => openAccSlot({ onCreated })} />
       <PaydaySheet open={paydayOpen} value={payday} onClose={() => setPaydayOpen(false)} />
       <BudgetSheet open={budgetOpen} value={budget} onClose={() => setBudgetOpen(false)} />
       <AccountForm

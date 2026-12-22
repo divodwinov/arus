@@ -34,7 +34,7 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18 }}
             >
-              {tab === 'summary' && <Summary onSeeAll={() => setTab('transactions')} onOpenAssets={() => setTab('assets')} />}
+              {tab === 'summary' && <Summary onSeeAll={() => setTab('transactions')} onOpenAssets={() => setTab('assets')} onOpenCategories={() => setTab('categories')} />}
               {tab === 'transactions' && <Activity />}
               {tab === 'assets' && <Assets />}
               {tab === 'categories' && <Categories />}

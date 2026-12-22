@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Category, CategoryKind } from '../db/db'
 import { deleteCategory, saveCategory } from '../db/ops'
 import { CategoryBadge } from '../components/ui/CategoryBadge'
-import { PillButton, TextArea, TextInput } from '../components/ui/Form'
+import { FieldGroup, FieldRow, MoneyInput, PillButton, TextArea, TextInput } from '../components/ui/Form'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
@@ -25,6 +25,7 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
   const [icon, setIcon] = useState(editing?.icon ?? 'Category')
   const [color, setColor] = useState(editing?.color ?? PALETTE[9])
   const [keywords, setKeywords] = useState((editing?.keywords ?? []).join(', '))
+  const [budget, setBudget] = useState(editing?.budget ?? 0)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const valid = name.trim().length > 0
@@ -38,6 +39,7 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
       icon,
       color,
       type,
+      budget: type === 'expense' && budget > 0 ? budget : undefined,
       keywords: keywords
         .split(',')
         .map((k) => k.trim().toLowerCase())
@@ -85,6 +87,19 @@ export function CategoryForm({ open, opts, onClose }: { open: boolean; opts: Cat
             onChange={setType}
             options={(['expense', 'income', 'asset'] as CategoryKind[]).map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
           />
+        )}
+
+        {type === 'expense' && (
+          <section>
+            <FieldGroup>
+              <FieldRow label="Budget per pay period">
+                <MoneyInput value={budget} onChange={setBudget} />
+              </FieldRow>
+            </FieldGroup>
+            <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">
+              Optional. Shows how much is left in this category until payday (or the end of the month if no payday is set). Leave at 0 for no limit.
+            </p>
+          </section>
         )}
 
         <section>

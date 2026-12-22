@@ -119,6 +119,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
       createdAt: editing?.createdAt ?? Date.now(),
       // an edited bill payment stays linked to its bill (only while it's still an expense)
       billId: type === 'expense' ? editing?.billId : undefined,
+      debtId: type === 'expense' ? (editing?.debtId ?? init.debtId) : undefined,
       sample: editing?.sample,
     })
     if (fromAcc && mode !== 'transfer') void setSetting('lastAccountId', fromAcc.id)

@@ -3,6 +3,7 @@ import type { AccountOpenOpts } from './AccountForm'
 import type { AssetOpenOpts } from './AssetForm'
 import type { BillFormOpts } from './BillForm'
 import type { CategoryOpenOpts } from './CategoryForm'
+import type { DebtFormOpts } from './DebtForm'
 import type { GoalFormOpts } from './GoalForm'
 import type { GoalMoneyOpts } from './GoalMoneySheet'
 import type { TxOpenOpts } from './TxForm'
@@ -28,11 +29,13 @@ export interface EditorApi {
   openBills: () => void
   /** new / edit bill */
   openBillForm: (opts?: BillFormOpts) => void
+  /** new / edit debt */
+  openDebtForm: (opts?: DebtFormOpts) => void
   /** choose the payday */
   openPayday: () => void
   openBudget: () => void
 }
 
 /** Kept in its own module so hot-reloading the editor sheets doesn't recreate the context. */
-export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, openGoal: () => {}, openGoalForm: () => {}, openGoalMoney: () => {}, openChat: () => {}, scan: () => {}, openBills: () => {}, openBillForm: () => {}, openPayday: () => {}, openBudget: () => {} })
+export const EditorCtx = createContext<EditorApi>({ openTx: () => {}, openCategory: () => {}, openAsset: () => {}, openAccount: () => {}, openGoal: () => {}, openGoalForm: () => {}, openGoalMoney: () => {}, openChat: () => {}, scan: () => {}, openBills: () => {}, openBillForm: () => {}, openDebtForm: () => {}, openPayday: () => {}, openBudget: () => {} })
 export const useEditors = () => useContext(EditorCtx)

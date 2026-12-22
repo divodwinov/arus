@@ -8,7 +8,9 @@ import { CategoryBadge } from '../components/ui/CategoryBadge'
 import { GlassCard } from '../components/ui/GlassCard'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useEditors } from '../editors/context'
-import { useCategories } from '../hooks/data'
+import { useCategories, useCategoryBudgets } from '../hooks/data'
+import { BudgetLine } from '../components/summary/BudgetsCard'
+import type { CategoryBudget } from '../lib/categoryBudget'
 import { Ico } from '../lib/icons'
 import { AddButton } from './Activity'
 
@@ -20,6 +22,8 @@ export function Categories() {
   const [type, setType] = useState<CategoryKind>('expense')
   const all = useCategories()
   const list = useMemo(() => all.filter((c) => c.type === type), [all, type])
+  const budgets = useCategoryBudgets()
+  const budgetOf = useMemo(() => new Map(budgets.map((b) => [b.category.id, b])), [budgets])
   const [items, setItems] = useState<Category[]>(list)
   useEffect(() => setItems(list), [list])
 
@@ -61,6 +65,7 @@ export function Categories() {
               category={c}
               last={i === items.length - 1}
               usage={counts?.get(c.id) ?? 0}
+              budget={budgetOf.get(c.id)}
               unit={type === 'asset' ? 'asset' : 'transaction'}
               onOpen={() => openCategory({ category: c })}
               onDrop={commit}
@@ -69,7 +74,7 @@ export function Categories() {
         </Reorder.Group>
       </GlassCard>
       <p className="px-1 text-[12px] leading-relaxed text-ink-3">
-        Drag the handle to reorder. Deleting a category keeps its transactions — they become Uncategorized.
+        {type === 'expense' && 'Tap a category to set a budget per pay period. '}Drag the handle to reorder. Deleting a category keeps its transactions — they become Uncategorized.
       </p>
     </div>
   )
@@ -79,6 +84,7 @@ function Row({
   category: c,
   last,
   usage,
+  budget,
   unit,
   onOpen,
   onDrop,
@@ -86,6 +92,7 @@ function Row({
   category: Category
   last: boolean
   usage: number
+  budget?: CategoryBudget
   unit: string
   onOpen: () => void
   onDrop: () => void
@@ -119,6 +126,7 @@ function Row({
               {usage === 1 ? '' : 's'}
               {c.keywords.length ? ` · ${c.keywords.slice(0, 3).join(', ')}${c.keywords.length > 3 ? '…' : ''}` : ''}
             </span>
+            {budget && <BudgetLine budget={budget} compact />}
           </span>
           <Ico icon={ArrowRight2} size={16} variant="Linear" className="shrink-0 text-ink-3" />
         </button>

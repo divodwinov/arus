@@ -19,11 +19,13 @@ import { GlassCard, SectionTitle } from '../components/ui/GlassCard'
 import { EyeAllButton, Hideable } from '../components/ui/Hideable'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
-import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoalsSaved, useSetting } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useDebts, useDebtTxs, useGoalsSaved, useSetting } from '../hooks/data'
+import { debtsRemaining } from '../lib/debts'
 import { formatDayHeading } from '../lib/format'
 import { Ico } from '../lib/icons'
 import { defaultSpec, previousRange, resolvePeriod, setPaydayDay, type PeriodSpec } from '../lib/period'
 import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
+import { BudgetsCard } from '../components/summary/BudgetsCard'
 import { BillsCard } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
@@ -33,7 +35,7 @@ import {
 const EMPTY: Transaction[] = []
 const EMPTY_ASSETS: Asset[] = []
 
-export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOpenAssets: () => void }) {
+export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll: () => void; onOpenAssets: () => void; onOpenCategories: () => void }) {
   const payday = useSetting<number>('paydayDay', 1)
   const budget = useSetting<number>('spendBudget', 0)
   setPaydayDay(payday)
@@ -80,6 +82,9 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
   const slices = useMemo(() => byCategory(data.curr, donutType, categories), [data.curr, donutType, categories])
   const goalsSaved = useGoalsSaved()
   const assetSum = useMemo(() => assetSummary(assets, categories, cash, goalsSaved), [assets, categories, cash, goalsSaved])
+  const debts = useDebts()
+  const debtTxs = useDebtTxs()
+  const owed = useMemo(() => debtsRemaining(debts, debtTxs), [debts, debtTxs])
 
   const onQuick = (a: QuickAction) => {
     if (a === 'manual') openTx()
@@ -119,11 +124,14 @@ export function Summary({ onSeeAll, onOpenAssets }: { onSeeAll: () => void; onOp
         </Hideable>
         <ChatBar />
         <QuickActions onAction={onQuick} />
+        <Hideable id="budgets">
+          <BudgetsCard onSeeAll={onOpenCategories} />
+        </Hideable>
         <Hideable id="bills">
           <BillsCard />
         </Hideable>
         <Hideable id="wealth">
-          <AssetCard summary={assetSum} onOpen={onOpenAssets} />
+          <AssetCard summary={assetSum} debts={owed} onOpen={onOpenAssets} />
         </Hideable>
         <Hideable id="goals">
           <GoalsCard onSeeAll={onOpenAssets} />

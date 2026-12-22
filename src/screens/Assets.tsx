@@ -9,9 +9,11 @@ import { GlassCard } from '../components/ui/GlassCard'
 import { EyeButton, Hideable, Rp } from '../components/ui/Hideable'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
-import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useGoals, useGoalTxs } from '../hooks/data'
+import { useAccounts, useBalances, useCachedLiveQuery, useCategories, useDebts, useDebtTxs, useGoals, useGoalTxs } from '../hooks/data'
+import { debtsRemaining } from '../lib/debts'
 import { GoalRow } from '../components/GoalRow'
 import { WealthCard } from '../components/WealthCard'
+import { DebtsSection } from '../components/DebtsSection'
 import { goalProgress, goalSaved } from '../lib/goals'
 import { useEditors } from '../editors/context'
 import { AddButton } from './Activity'
@@ -37,6 +39,9 @@ export function Assets() {
   const investGroups = s.groups.filter((g) => g.category.id !== CASH_ASSET_ID && g.category.id !== GOALS_ASSET_ID)
   const investValue = investGroups.reduce((n, g) => n + g.value, 0)
   const investCost = investGroups.reduce((n, g) => n + g.invested, 0)
+  const debts = useDebts()
+  const debtTxs = useDebtTxs()
+  const owed = useMemo(() => debtsRemaining(debts, debtTxs), [debts, debtTxs])
   const [assignOpen, setAssignOpen] = useState(false)
 
   return (
@@ -52,6 +57,7 @@ export function Assets() {
           goals={goalsSaved}
           investValue={investValue}
           investCost={investCost}
+          debts={owed}
           counts={{ accounts: accounts.length, goals: goals.length, assets: assets.length }}
         />
       </Hideable>
@@ -165,6 +171,11 @@ export function Assets() {
             )}
           </GlassCard>
         </section>
+      </Hideable>
+
+      {/* debts */}
+      <Hideable id="debts">
+        <DebtsSection />
       </Hideable>
 
       {/* investments */}

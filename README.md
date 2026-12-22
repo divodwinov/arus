@@ -56,6 +56,7 @@ buka aset → kategori → ganti ke **Dark mode**.
   - **Angkanya tidak menyusut saat kamu belanja:** ada bar "Spent today", dan peringatan *Over* kalau sudah lewat jatah.
   - **Pembayaran tagihan tidak memakai jatah harian,** karena uangnya sudah disisihkan.
   - **Tap kartunya** untuk melihat rinciannya.
+- **Category budgets**: muncul kalau ada kategori yang diberi budget. Tiga kategori yang paling dekat ke batasnya, dengan bar pemakaian dan sisa (atau *Over by* berwarna merah). Periodenya sama dengan *Safe to spend*: dari gajian ke gajian (tanpa tanggal gajian = per bulan). Pembayaran tagihan ikut dihitung.
 - **Upcoming bills**: tagihan yang jatuh tempo dalam 7 hari (atau tagihan berikutnya). Tombol **Paid** mencatat pengeluarannya dari rekening tagihan itu, lalu memindahkan tagihan ke bulan depan. Ada **Undo**.
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi & target tabungan periode ini + persentase dari pemasukan.
@@ -155,6 +156,11 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 
 ### 7. Assets: rekening, e-wallet & investasi
 - **Total wealth** = semua rekening + target tabungan + semua investasi, dengan rincian *Bank & e-wallet*, *Savings goals* dan *Investments*.
+  Kalau ada utang, judulnya jadi **Net worth** (aset dikurangi sisa utang) dan baris *Debts* muncul di rinciannya; kartu di Summary juga ikut.
+- **Debts**: pinjaman, kartu kredit, paylater, atau utang ke teman. Isi total utang dan yang sudah dibayar sebelum pakai Arus;
+  sisa dan progresnya dihitung dari pengeluaran yang terhubung ke utang itu. **Monthly instalment** (opsional) otomatis jadi tagihan bulanan
+  dengan pengingat dan tombol *Paid*, lalu berhenti sendiri saat lunas. Tombol **Pay** membayar cicilannya, atau membuka form pengeluaran
+  yang sudah terisi kalau tidak ada cicilan bulanan. Hapus utang → pembayarannya tetap ada sebagai pengeluaran biasa.
 - **Pilih bank/e-wallet** dari grid **logo asli** (BCA, BRI, Mandiri, BNI, BSI, Jago, SeaBank, blu, CIMB, Jenius, Permata, Danamon, BTN, OCBC, GoPay, OVO, DANA, ShopeePay, LinkAja, dll.):
   nama, jenis, dan warnanya terisi otomatis. Rekening lama otomatis dapat logo dari namanya.
 - **Bank & e-wallet**: daftar rekening (jenis **Bank / E-wallet / Cash**, warna, saldo awal) dengan saldo yang
@@ -177,6 +183,7 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - Tab **Expense / Income / Assets**, jumlah pemakaian tiap kategori.
 - **Drag untuk mengurutkan** (urutan tersimpan).
 - Edit nama, warna (12 warna + pemilih warna bebas), ikon (grid Iconsax), dan **kata kunci** untuk auto-kategori scan.
+- **Budget per pay period** untuk kategori pengeluaran (opsional): bar sisa budget tampil di bawah nama kategori.
 - Hapus kategori → transaksinya jadi *Uncategorized* (tidak ikut terhapus).
 
 ### 9. Settings

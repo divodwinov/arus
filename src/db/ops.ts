@@ -1,5 +1,6 @@
 import { totalGrams } from '../lib/gold'
-import { db, type Account, type Asset, type Bill, type Category, type Goal, type Transaction } from './db'
+import { debtProgress } from '../lib/debts'
+import { db, type Account, type Asset, type Bill, type Category, type Debt, type Goal, type Transaction } from './db'
 
 /** How a transaction changes its asset's value: deposits add, withdrawals subtract. */
 function assetDelta(t: Pick<Transaction, 'type' | 'amount'>): number {
@@ -188,7 +189,7 @@ export function deleteBill(id: number) {
  * to next month. Pays the oldest unpaid month first. Returns what's needed to undo it.
  */
 export async function payBill(bill: Bill, accountId = bill.accountId, now = Date.now()) {
-  return db.transaction('rw', db.bills, db.transactions, db.assets, async () => {
+  return db.transaction('rw', [db.bills, db.transactions, db.assets, db.debts], async () => {
     const txId = await saveTransaction({
       amount: bill.amount,
       type: 'expense',
@@ -198,18 +199,42 @@ export async function payBill(bill: Bill, accountId = bill.accountId, now = Date
       categoryId: bill.categoryId,
       accountId,
       billId: bill.id,
+      debtId: bill.debtId ?? undefined,
       source: 'manual',
       createdAt: now,
     })
     await db.bills.update(bill.id, { paidThrough: bill.paidThrough + 1 })
-    return { txId, paidThrough: bill.paidThrough }
+    // the last instalment: stop reminding
+    const debt = bill.debtId != null ? await db.debts.get(bill.debtId) : undefined
+    const paused = !!debt && debtProgress(debt, await db.transactions.toArray()).done
+    if (paused) await db.bills.update(bill.id, { active: false })
+    return { txId, paidThrough: bill.paidThrough, paused }
   })
 }
 
-export function undoPayBill(billId: number, undo: { txId: number; paidThrough: number }) {
+export function undoPayBill(billId: number, undo: { txId: number; paidThrough: number; paused?: boolean }) {
   return db.transaction('rw', db.bills, db.transactions, db.assets, async () => {
     // deleteTransaction already moves the bill back a month; set it exactly in case it was edited since
     await deleteTransaction(undo.txId)
-    await db.bills.update(billId, { paidThrough: undo.paidThrough })
+    await db.bills.update(billId, undo.paused ? { paidThrough: undo.paidThrough, active: true } : { paidThrough: undo.paidThrough })
+  })
+}
+
+export async function saveDebt(input: Omit<Debt, 'id' | 'order' | 'createdAt'> & { id?: number }): Promise<number> {
+  if (input.id != null) {
+    await db.debts.update(input.id, input)
+    return input.id
+  }
+  const all = await db.debts.toArray()
+  const order = all.reduce((m, d) => Math.max(m, d.order), -1) + 1
+  return (await db.debts.add({ ...input, order, createdAt: Date.now() } as Debt)) as number
+}
+
+/** The debt goes; its payments stay as ordinary expenses and its instalment bill is removed. */
+export function deleteDebt(id: number) {
+  return db.transaction('rw', db.debts, db.bills, db.transactions, async () => {
+    await db.transactions.filter((t) => t.debtId === id).modify({ debtId: undefined })
+    await db.bills.filter((b) => b.debtId === id).delete()
+    await db.debts.delete(id)
   })
 }

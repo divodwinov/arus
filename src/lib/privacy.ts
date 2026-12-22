@@ -9,8 +9,8 @@ const KEY = 'arus-hidden-amounts'
 
 /** Every card with an eye button, in Summary and Assets: what "hide all" covers. */
 export const AMOUNT_CARDS = [
-  'accounts', 'safe-to-spend', 'bills', 'wealth', 'goals', 'trend', 'cash-flow', 'categories',
-  'avg-spend', 'largest-expense', 'recent', 'investments',
+  'accounts', 'safe-to-spend', 'budgets', 'bills', 'wealth', 'goals', 'trend', 'cash-flow', 'categories',
+  'avg-spend', 'largest-expense', 'recent', 'investments', 'debts',
 ] as const
 export type AmountCard = (typeof AMOUNT_CARDS)[number]
 

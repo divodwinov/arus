@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo } from 'react'
-import { db, type Account, type Bill, type Category, type Goal, type Transaction } from '../db/db'
+import { db, type Account, type Bill, type Category, type Debt, type Goal, type Transaction } from '../db/db'
 import { computeBalances, type Balances } from '../lib/accounts'
 import { goalSaved } from '../lib/goals'
+import { lastPayday, nextPayday } from '../lib/budget'
+import { categoryBudgets, hasBudget, type CategoryBudget } from '../lib/categoryBudget'
 
 const EMPTY: Category[] = []
 
@@ -92,4 +94,37 @@ const EMPTY_BILLS: Bill[] = []
 /** Monthly bills (any order; sort with lib/bills sortBills). */
 export function useBills(): Bill[] {
   return useCachedLiveQuery('bills', () => db.bills.toArray(), [], EMPTY_BILLS)
+}
+
+const EMPTY_BUDGETS: CategoryBudget[] = []
+
+/** Each budgeted expense category against its limit, this pay period (payday 1 = calendar month). */
+export function useCategoryBudgets(): CategoryBudget[] {
+  const categories = useCategories()
+  const payday = useSetting<number>('paydayDay', 1)
+  return useCachedLiveQuery(
+    'category-budgets',
+    async () => {
+      if (!categories.some(hasBudget)) return EMPTY_BUDGETS
+      const now = new Date()
+      const start = lastPayday(now, payday).getTime()
+      const end = nextPayday(now, payday).getTime()
+      const txs = await db.transactions.where('date').between(start, end, true, false).toArray()
+      return categoryBudgets(categories, txs, start, end)
+    },
+    [categories, payday],
+    EMPTY_BUDGETS,
+  )
+}
+
+const EMPTY_DEBTS: Debt[] = []
+
+/** Debts in the user's order. */
+export function useDebts(): Debt[] {
+  return useCachedLiveQuery('debts', async () => (await db.debts.toArray()).sort((a, b) => a.order - b.order), [], EMPTY_DEBTS)
+}
+
+/** Expenses that paid down a debt. */
+export function useDebtTxs(): Transaction[] {
+  return useCachedLiveQuery('debt-txs', () => db.transactions.where('type').equals('expense').filter((t) => t.debtId != null).toArray(), [], EMPTY_TXS)
 }

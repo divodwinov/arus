@@ -22,6 +22,8 @@ export interface Category {
   type: CategoryKind
   order: number
   keywords: string[]
+  /** expense categories: spending limit per pay period (0 or empty = none) */
+  budget?: number
 }
 
 export interface Transaction {
@@ -42,6 +44,8 @@ export interface Transaction {
   units?: number
   /** the monthly bill this expense paid */
   billId?: number | null
+  /** the debt this expense paid down */
+  debtId?: number | null
   /**
    * Rekening/e-wallet: sumber dana (expense, invest, transfer) atau tujuan (income, withdraw).
    * Kosong = "belum masuk rekening".
@@ -126,6 +130,29 @@ export interface Bill {
   paidThrough: number
   /** off = kept, but no reminders and not counted as due */
   active: boolean
+  /** the debt this bill pays an instalment of */
+  debtId?: number | null
+  createdAt: number
+  sample?: 0 | 1
+}
+
+export type DebtKind = 'loan' | 'card' | 'paylater' | 'personal'
+
+/** Money owed: a loan, credit card, pay-later or a friend. Payments are expenses with its debtId. */
+export interface Debt {
+  id: number
+  name: string
+  kind: DebtKind
+  /** the amount owed in total (principal, or everything to repay for an instalment plan) */
+  total: number
+  /** repaid before tracking it in Arus */
+  startPaid: number
+  /** expense category its payments go to */
+  categoryId: number | null
+  /** account it's usually paid from */
+  accountId: number | null
+  note?: string
+  order: number
   createdAt: number
   sample?: 0 | 1
 }
@@ -143,6 +170,7 @@ export class ArusDB extends Dexie {
   accounts!: EntityTable<Account, 'id'>
   goals!: EntityTable<Goal, 'id'>
   bills!: EntityTable<Bill, 'id'>
+  debts!: EntityTable<Debt, 'id'>
 
   constructor() {
     super('arus')
@@ -225,6 +253,8 @@ export class ArusDB extends Dexie {
       .upgrade(async (tx) => {
         if (await tx.table('transactions').where('sample').equals(1).count()) await tx.table('settings').put({ key: 'addSampleBills', value: true })
       })
+    // v8: debts and instalments
+    this.version(8).stores({ debts: '++id, sample' })
   }
 }
 
