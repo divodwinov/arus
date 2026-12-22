@@ -57,6 +57,9 @@ buka aset → kategori → ganti ke **Dark mode**.
   - **Pembayaran tagihan tidak memakai jatah harian,** karena uangnya sudah disisihkan.
   - **Tap kartunya** untuk melihat rinciannya.
 - **Category budgets**: muncul kalau ada kategori yang diberi budget. Tiga kategori yang paling dekat ke batasnya, dengan bar pemakaian dan sisa (atau *Over by* berwarna merah). Periodenya sama dengan *Safe to spend*: dari gajian ke gajian (tanpa tanggal gajian = per bulan). Pembayaran tagihan ikut dihitung.
+- **Financial health**: skor 0–100 dengan label *Great / Good / Fair / Needs attention* dan saran untuk bagian terlemah. Empat bagian:
+  *Savings rate* 3 bulan terakhir (penuh di 20%), *Emergency fund* (saldo rekening ÷ rata-rata pengeluaran bulanan, penuh di 6 bulan),
+  *Debt* (sisa utang ÷ total aset, nol di 50%), dan *Bills & budgets* (tagihan telat dan budget yang lewat). Bagian tanpa data tidak dihitung.
 - **Upcoming bills**: tagihan yang jatuh tempo dalam 7 hari (atau tagihan berikutnya). Tombol **Paid** mencatat pengeluarannya dari rekening tagihan itu, lalu memindahkan tagihan ke bulan depan. Ada **Undo**.
 - Kartu **Income** & **Expenses** dengan perubahan vs periode sebelumnya (▲▼ + persen, warna *dan* simbol).
 - **Saved & invested**: total setoran investasi & target tabungan periode ini + persentase dari pemasukan.

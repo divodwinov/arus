@@ -26,6 +26,7 @@ import { Ico } from '../lib/icons'
 import { defaultSpec, previousRange, resolvePeriod, setPaydayDay, type PeriodSpec } from '../lib/period'
 import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
 import { BudgetsCard } from '../components/summary/BudgetsCard'
+import { HealthCard } from '../components/summary/HealthCard'
 import { BillsCard } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
@@ -133,6 +134,7 @@ export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll
         <Hideable id="wealth">
           <AssetCard summary={assetSum} debts={owed} onOpen={onOpenAssets} />
         </Hideable>
+        <HealthCard liquid={cash} assets={assetSum.value} debts={owed} />
         <Hideable id="goals">
           <GoalsCard onSeeAll={onOpenAssets} />
         </Hideable>
