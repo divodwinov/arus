@@ -95,8 +95,8 @@ export async function exportBackup() {
     goals,
     bills,
     debts,
-    // the PIN is device-specific and never leaves the device
-    settings: settings.filter((s) => s.key !== 'pinHash'),
+    // the PIN and the list of books belong to this phone, not to one book's data
+    settings: settings.filter((s) => s.key !== 'pinHash' && s.key !== 'books'),
     transactions,
   }
   await saveFile(new Blob([JSON.stringify(file)], { type: 'application/json' }), `arus-backup-${todayStamp()}.json`)
@@ -118,13 +118,14 @@ export async function restoreBackup(data: BackupFile) {
     data.transactions.map(async (t) => ({ ...t, photo: t.photo ? await dataUrlToBlob(t.photo) : undefined }) as Transaction),
   )
   // an older backup's single starting cash becomes a Cash account
-  const settings = (data.settings ?? []).filter((s) => s.key !== 'pinHash' && s.key !== 'openingCash')
+  const settings = (data.settings ?? []).filter((s) => s.key !== 'pinHash' && s.key !== 'books' && s.key !== 'openingCash')
   const opening = Number(data.settings?.find((s) => s.key === 'openingCash')?.value ?? 0) || 0
   const accounts: Account[] =
     data.accounts ??
     (opening ? [{ id: 1, name: 'Cash', kind: 'cash', color: '#2BB673', openingBalance: opening, order: 0, createdAt: Date.now() }] : [])
   await db.transaction('rw', [db.categories, db.assets, db.accounts, db.goals, db.bills, db.debts, db.transactions, db.settings], async () => {
     const pin = await db.settings.get('pinHash')
+    const books = await db.settings.get('books')
     await Promise.all([db.categories.clear(), db.assets.clear(), db.accounts.clear(), db.goals.clear(), db.bills.clear(), db.debts.clear(), db.transactions.clear(), db.settings.clear()])
     await db.categories.bulkAdd(data.categories)
     await db.assets.bulkAdd(data.assets ?? [])
@@ -135,6 +136,7 @@ export async function restoreBackup(data: BackupFile) {
     await db.transactions.bulkAdd(txs)
     await db.settings.bulkPut([...settings, { key: 'initialized', value: true }])
     if (pin) await db.settings.put(pin)
+    if (books) await db.settings.put(books)
   })
   return txs.length
 }

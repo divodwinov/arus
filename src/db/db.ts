@@ -172,8 +172,8 @@ export class ArusDB extends Dexie {
   bills!: EntityTable<Bill, 'id'>
   debts!: EntityTable<Debt, 'id'>
 
-  constructor() {
-    super('arus')
+  constructor(name = 'arus') {
+    super(name)
     this.version(1).stores({
       transactions: '++id, date, type, categoryId, merchant, sample',
       categories: '++id, type, order',
@@ -258,7 +258,36 @@ export class ArusDB extends Dexie {
   }
 }
 
-export const db = new ArusDB()
+/**
+ * Books: each one is its own database. The main book is 'arus' (it was the only one before books
+ * existed); others are 'arus-book-<id>'. The open book is chosen at start-up, so switching books
+ * reloads the app and every screen simply reads `db`.
+ * The PIN and the reminders live in the main book.
+ */
+export const ACTIVE_BOOK_KEY = 'arus-active-book'
+export const MAIN_BOOK = 'main'
+export const bookDbName = (id: string) => (id === MAIN_BOOK ? 'arus' : `arus-book-${id}`)
+
+const activeId = (() => {
+  try {
+    return localStorage.getItem(ACTIVE_BOOK_KEY) || MAIN_BOOK
+  } catch {
+    return MAIN_BOOK
+  }
+})()
+
+/** The main book's database: PIN, reminders and the list of books. */
+export const mainDb = new ArusDB()
+/** The open book's database. */
+export const db = activeId === MAIN_BOOK ? mainDb : new ArusDB(bookDbName(activeId))
+export const activeBookId = activeId
+export const inMainBook = activeId === MAIN_BOOK
+
+/** A setting that belongs to the whole app (kept in the main book). */
+export async function getMainSetting<T>(key: string, fallback: T): Promise<T> {
+  const row = await mainDb.settings.get(key)
+  return row ? (row.value as T) : fallback
+}
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const row = await db.settings.get(key)

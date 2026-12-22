@@ -4,6 +4,7 @@ import { LockScreen } from './components/LockScreen'
 import { ReminderSync } from './components/ReminderSync'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { isNative } from './lib/native'
+import { inMainBook } from './db/db'
 import { TabBar, type TabKey } from './components/ui/TabBar'
 import { ToastProvider } from './components/ui/Toast'
 import { EditorProvider } from './editors/Editors'
@@ -23,7 +24,8 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
   return (
     <ToastProvider>
       <EditorProvider>
-        <ReminderSync />
+        {/* reminders come from the main book only */}
+        {inMainBook && <ReminderSync />}
         <div className="wash" aria-hidden />
         <main className="pt-safe px-safe pb-tabbar mx-auto max-w-[560px]">
           <AnimatePresence mode="wait" initial={false}>

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Lock1 } from 'iconsax-react'
 import { useEffect, useRef, useState } from 'react'
-import { getSetting } from '../db/db'
+import { getMainSetting } from '../db/db'
 import { Ico } from '../lib/icons'
 import { hashPin } from '../lib/pin'
 import { PinPad } from './PinPad'
@@ -22,7 +22,7 @@ export function LockScreen({ initiallyLocked }: { initiallyLocked: boolean }) {
       }
       const away = hiddenAt.current ? Date.now() - hiddenAt.current : 0
       hiddenAt.current = null
-      if (away > RELOCK_MS && (await getSetting<string | null>('pinHash', null))) setLocked(true)
+      if (away > RELOCK_MS && (await getMainSetting<string | null>('pinHash', null))) setLocked(true)
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
@@ -49,7 +49,7 @@ export function LockScreen({ initiallyLocked }: { initiallyLocked: boolean }) {
             title="Enter PIN"
             subtitle="Arus is locked"
             onComplete={async (pin) => {
-              const hash = await getSetting<string | null>('pinHash', null)
+              const hash = await getMainSetting<string | null>('pinHash', null)
               if (!hash || hashPin(pin) === hash) {
                 setLocked(false)
                 return true

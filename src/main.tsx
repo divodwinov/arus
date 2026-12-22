@@ -2,8 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
-import { getSetting } from './db/db'
+import { getMainSetting } from './db/db'
 import { initDatabase } from './db/seed'
+import { ensureActiveBook, finishPendingDelete } from './lib/books'
 import { PhoneFrame } from './PhoneFrame'
 import { isNative } from './lib/native'
 import { watchTheme } from './lib/theme'
@@ -41,8 +42,10 @@ async function start() {
   if (inFrame) document.documentElement.classList.add('in-frame')
   // minta penyimpanan persisten agar data tidak dibersihkan browser
   navigator.storage?.persist?.().catch(() => undefined)
+  if (!(await ensureActiveBook())) return
+  void finishPendingDelete()
   await Promise.all([initDatabase(), fontsReady()])
-  const locked = !!(await getSetting<string | null>('pinHash', null))
+  const locked = !!(await getMainSetting<string | null>('pinHash', null))
   root.render(
     <StrictMode>
       <App initiallyLocked={locked} />

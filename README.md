@@ -211,6 +211,12 @@ Ketik seperti kirim pesan, misalnya **`kopi 22rb pake gopay`**, lalu Arus menyia
 - **About**: versi, status terpasang (Installed), status penyimpanan persisten.
 - Kartu panduan **install ke Home Screen** (hanya muncul di Safari iOS) & **pengingat backup** (jika >30 hari).
 
+- **Books** (beberapa buku, mis. *Personal* dan *Bisnis*): tiap buku punya rekening, transaksi, kategori, budget, tagihan, dan utangnya sendiri
+  (satu database IndexedDB per buku: `arus` untuk buku utama, `arus-book-<id>` untuk lainnya). Ganti buku dari nama buku di atas judul Summary
+  (muncul kalau ada lebih dari satu buku) atau dari Settings → Books; aplikasi memuat ulang dengan data buku itu. Buku baru kosong dengan kategori bawaan.
+  **PIN dan pengingat** (harian, tagihan, push) mengikuti buku utama; tagihan di buku lain tetap muncul di lonceng Summary saat buku itu dibuka.
+  Cadangan berlaku per buku. Hapus buku → seluruh datanya terhapus dari HP.
+
 ### 10. PWA & offline
 - Bisa di-install ke Home Screen iPhone, tampil fullscreen (standalone) dengan ikon & splash sendiri.
 - **Service worker** (Workbox): semua file aplikasi di-cache → dibuka tanpa internet.

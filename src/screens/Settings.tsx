@@ -4,7 +4,9 @@ import {
   AddSquare, Mobile, ShieldTick, Trash, Wallet3, Warning2, Calendar, ReceiptText, Notification, Clock, MoneyRecive, SecuritySafe,
 } from 'iconsax-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { db, setSetting } from '../db/db'
+import { activeBookId, db, inMainBook, mainDb, setSetting } from '../db/db'
+import { switchBook, useBooks, type Book } from '../lib/books'
+import { BookForm } from '../components/Books'
 import { deleteAllTransactions } from '../db/ops'
 import { clearSampleData, loadSampleData } from '../db/seed'
 import { PinPad } from '../components/PinPad'
@@ -12,14 +14,14 @@ import { GlassCard } from '../components/ui/GlassCard'
 import { PillButton, Toggle } from '../components/ui/Form'
 import { Sheet, SheetHeader, SheetTextButton } from '../components/ui/Sheet'
 import { useToast } from '../components/ui/Toast'
-import { useBills, useSetting } from '../hooks/data'
+import { useBills, useMainSetting, useSetting } from '../hooks/data'
 import { formatRp } from '../lib/format'
 import { useEditors } from '../editors/context'
 import { paydayLabel } from '../editors/BillsSheet'
 import { notificationPermission, requestNotificationPermission } from '../lib/reminders'
 import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backup'
 import { pickFile } from '../lib/files'
-import { Ico, type Icon } from '../lib/icons'
+import { categoryIcon, Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
 import { isNative } from '../lib/native'
 import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
@@ -83,7 +85,9 @@ export function Settings() {
       await setSetting('notifyPermissionAt', Date.now())
     }
   }
-  const pinHash = useSetting<string | null>('pinHash', null)
+  const pinHash = useMainSetting<string | null>('pinHash', null)
+  const books = useBooks()
+  const [bookForm, setBookForm] = useState<{ book?: Book } | null>(null)
   const lastBackupAt = useSetting<number | null>('lastBackupAt', null)
   const counts = useLiveQuery(
     async () => ({
@@ -175,8 +179,10 @@ export function Settings() {
       <Group
         title="Budget & reminders"
         footer={
-          isNative
-            ? permission === 'denied'
+          !inMainBook
+            ? 'Reminders and notifications come from your main book. Bills in this book still show in the bell on Summary.'
+            : isNative
+              ? permission === 'denied'
               ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
               : 'Reminders arrive as notifications, even when Arus is closed.'
             : push === 'on'
@@ -191,11 +197,11 @@ export function Settings() {
         <RowButton icon={MoneyRecive} label="Payday" value={paydayLabel(payday)} onClick={openPayday} />
         <RowButton icon={SecuritySafe} label="Spending budget" value={budget > 0 ? formatRp(budget) : 'None'} onClick={openBudget} />
         <RowButton icon={ReceiptText} label="Monthly bills" value={bills.length ? `${bills.filter((b) => b.active).length}` : 'None'} onClick={openBills} />
-        {!isNative && (push === 'on' || push === 'off') && (
+        {inMainBook && !isNative && (push === 'on' || push === 'off') && (
           <ToggleRow icon={Notification} label="Push notifications" checked={push === 'on'} disabled={pushBusy} onChange={(v) => void togglePush(v)} />
         )}
-        <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />
-        {dailyReminder && (
+        {inMainBook && <ToggleRow icon={Notification} label="Daily reminder to log" checked={dailyReminder} onChange={(v) => void setReminder('dailyReminder', v)} />}
+        {inMainBook && dailyReminder && (
           <label className="flex min-h-[52px] items-center gap-3">
             <Ico icon={Clock} size={21} color="var(--accent-ink)" />
             <span className="flex-1 text-[15px] text-ink">Remind me at</span>
@@ -207,8 +213,8 @@ export function Settings() {
             />
           </label>
         )}
-        <ToggleRow icon={Calendar} label="Bill reminders" checked={billReminders} onChange={(v) => void setReminder('billReminders', v)} />
-        {isNative && permission === 'prompt' && (dailyReminder || billReminders) && (
+        {inMainBook && <ToggleRow icon={Calendar} label="Bill reminders" checked={billReminders} onChange={(v) => void setReminder('billReminders', v)} />}
+        {inMainBook && isNative && permission === 'prompt' && (dailyReminder || billReminders) && (
           <RowButton
             icon={Notification}
             label="Allow notifications"
@@ -231,6 +237,19 @@ export function Settings() {
       >
         <ToggleRow icon={Lock1} label="PIN lock" checked={!!pinHash} onChange={(v) => setPinFlow(v ? 'set' : 'disable')} />
         {pinHash && <RowButton icon={Key} label="Change PIN" onClick={() => setPinFlow('change')} />}
+      </Group>
+
+      <Group title="Books" footer="Each book keeps its own accounts, transactions, budgets and bills, e.g. personal and business. Switching reloads Arus.">
+        {books.map((b) => (
+          <RowButton
+            key={b.id}
+            icon={categoryIcon(b.icon)}
+            label={b.name}
+            value={b.id === activeBookId ? 'Open' : undefined}
+            onClick={() => (b.id === activeBookId ? setBookForm({ book: b }) : switchBook(b.id))}
+          />
+        ))}
+        <RowButton icon={AddSquare} label="Add book" onClick={() => setBookForm({})} />
       </Group>
 
       <Group
@@ -291,6 +310,7 @@ export function Settings() {
         </div>
       </Sheet>
 
+      <BookForm open={bookForm != null} book={bookForm?.book} onClose={() => setBookForm(null)} />
       <PinSheet flow={pinFlow} current={pinHash} onClose={() => setPinFlow(null)} onDone={(msg) => toast({ message: msg })} />
     </div>
   )
@@ -331,7 +351,7 @@ function PinSheet({ flow, current, onClose, onDone }: { flow: PinFlow; current: 
             if (step === 'verify') {
               if (hashPin(pin) !== current) return false
               if (flow === 'disable') {
-                await db.settings.delete('pinHash')
+                await mainDb.settings.delete('pinHash')
                 onClose()
                 onDone('PIN lock turned off')
               } else setStep('new')
@@ -346,7 +366,7 @@ function PinSheet({ flow, current, onClose, onDone }: { flow: PinFlow; current: 
               setStep('new')
               return false
             }
-            await setSetting('pinHash', hashPin(pin))
+            await mainDb.settings.put({ key: 'pinHash', value: hashPin(pin) })
             onClose()
             onDone(flow === 'change' ? 'PIN changed' : 'PIN lock is on')
             return true

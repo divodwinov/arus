@@ -28,6 +28,7 @@ import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
 import { BudgetsCard } from '../components/summary/BudgetsCard'
 import { HealthCard } from '../components/summary/HealthCard'
 import { AlertsButton } from '../components/AlertsButton'
+import { BookSwitcher } from '../components/Books'
 import { BillsCard } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
@@ -97,6 +98,7 @@ export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll
     <div className="space-y-4">
       <header className="flex items-end justify-between gap-3 pt-1">
         <div>
+          <BookSwitcher />
           <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
           <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink max-[359px]:text-[27px]">Summary</h1>
         </div>

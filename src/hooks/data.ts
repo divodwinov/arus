@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo } from 'react'
-import { db, type Account, type Bill, type Category, type Debt, type Goal, type Transaction } from '../db/db'
+import { db, mainDb, type Account, type Bill, type Category, type Debt, type Goal, type Transaction } from '../db/db'
 import { computeBalances, type Balances } from '../lib/accounts'
 import { goalSaved } from '../lib/goals'
 import { lastPayday, nextPayday } from '../lib/budget'
@@ -87,6 +87,11 @@ export function useCategoryMap(): Map<number, Category> {
 /** Live value of a key in the settings table. */
 export function useSetting<T>(key: string, fallback: T): T {
   return useLiveQuery(async () => ((await db.settings.get(key))?.value as T | undefined) ?? fallback, [key], fallback)
+}
+
+/** A setting kept in the main book (PIN, list of books). */
+export function useMainSetting<T>(key: string, fallback: T): T {
+  return useLiveQuery(async () => ((await mainDb.settings.get(key))?.value as T | undefined) ?? fallback, [key], fallback)
 }
 
 const EMPTY_BILLS: Bill[] = []
