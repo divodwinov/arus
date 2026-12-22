@@ -27,6 +27,7 @@ import { defaultSpec, previousRange, resolvePeriod, setPaydayDay, type PeriodSpe
 import { SafeToSpendCard } from '../components/summary/SafeToSpendCard'
 import { BudgetsCard } from '../components/summary/BudgetsCard'
 import { HealthCard } from '../components/summary/HealthCard'
+import { AlertsButton } from '../components/AlertsButton'
 import { BillsCard } from '../components/summary/BillsCard'
 import {
   assetSummary, avgDailyExpense, byCategory, cumulativeDaily, inRange, isDailyRange, largestExpense, monthlyBars,
@@ -101,6 +102,7 @@ export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll
         </div>
         <div className="flex items-end gap-2">
           <EyeAllButton className="mb-1" />
+          <AlertsButton className="mb-1" />
           <IconButton icon={DocumentText} label="PDF report" onClick={() => setReport(true)} className="mb-1" />
           <AddButton label="Add transaction" onClick={() => openTx()} />
         </div>
