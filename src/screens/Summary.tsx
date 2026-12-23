@@ -96,17 +96,18 @@ export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll
 
   return (
     <div className="space-y-4">
-      <header className="flex items-end justify-between gap-3 pt-1">
-        <div>
-          <BookSwitcher />
-          <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
-          <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink max-[359px]:text-[27px]">Summary</h1>
-        </div>
-        <div className="flex items-end gap-2">
-          <EyeAllButton className="mb-1" />
-          <AlertsButton className="mb-1" />
-          <IconButton icon={DocumentText} label="PDF report" onClick={() => setReport(true)} className="mb-1" />
-          <AddButton label="Add transaction" onClick={() => openTx()} />
+      <header className="pt-1">
+        <BookSwitcher />
+        {/* Its own full-width line: beside the four buttons a long date would wrap. */}
+        <p className="text-[13px] text-ink-2">{formatDayHeading(now)}</p>
+        <div className="flex items-end justify-between gap-3 max-[389px]:gap-2">
+          <h1 className="text-[34px] leading-tight font-bold tracking-[-0.025em] text-ink max-[389px]:text-[32px] max-[374px]:text-[29px] max-[359px]:text-[21px]">Summary</h1>
+          <div className="flex shrink-0 items-end gap-1.5 max-[389px]:gap-1 max-[359px]:gap-0.5">
+            <EyeAllButton className="mb-1" />
+            <AlertsButton className="mb-1" />
+            <IconButton icon={DocumentText} label="PDF report" onClick={() => setReport(true)} className="mb-1" />
+            <AddButton label="Add transaction" onClick={() => openTx()} />
+          </div>
         </div>
       </header>
 
