@@ -135,11 +135,17 @@ for (let i = 1; i <= 5; i++) {
   else { console.log(`     start ${i}: ready ${ready}, in front ${top()} · ${said}`); shot(`failed-start-${i}`); why(); break }
 }
 check('opens again after being closed, 5 times', opened === 5, `${opened} of 5`)
-const alarmCount = () => (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length
+/** Alarms Android will really fire, by time; the dump also lists ones that were cancelled or already went off. */
+const alarmDump = () => sh('dumpsys alarm').split('\n').filter((l) => l.includes(PKG) && /Alarm\{/.test(l))
+const alarmTimes = () => alarmDump().filter((l) => /RTC_WAKEUP/.test(l)).map((l) => l.match(/(?:origWhen|when) (\d+)/)?.[1] ?? l)
 // 14 days of the daily reminder (13 after 9 pm), plus the sample bills
-await until(() => alarmCount() >= 13, 40000)
-const alarms = alarmCount()
-check('two weeks of reminders are scheduled', alarms >= 13, `${alarms} alarms`)
+await until(() => new Set(alarmTimes()).size >= 13, 40000)
+await sleep(3000)
+const times = alarmTimes()
+check('two weeks of reminders are scheduled', new Set(times).size >= 13, `${times.length} alarms at ${new Set(times).size} times`)
+const pending = await js(`Capacitor.Plugins.LocalNotifications.getPending().then((r) => r.notifications.length)`)
+check('and none of them twice', times.length === pending, `${pending} in Arus, ${times.length} in Android`)
+if (times.length !== pending) console.log(sh('dumpsys alarm').split('\n').filter((l) => l.includes(PKG) || /^ {0,4}\S.*:$/.test(l)).slice(0, 150).map((l) => '     ' + l.slice(0, 210)).join('\n'))
 check('without jumping to a system settings screen', top() === PKG, top())
 
 check('the Receipt button is there', await tap('Receipt'))
