@@ -12,7 +12,7 @@ import { formatDayHeading, formatTime } from '../lib/format'
 import { Ico, UNCATEGORIZED } from '../lib/icons'
 import { spring } from '../lib/motion'
 import { looksLogged, readCaptures, type Captured } from '../lib/moneyNotifs'
-import { ArusNotifs, hapticSuccess, isAndroid } from '../lib/native'
+import { hapticSuccess, isAndroid, onNotifsChange } from '../lib/native'
 import { AccountLogo, BrandLogo } from './ui/AccountLogo'
 import { CategoryBadge } from './ui/CategoryBadge'
 import { useMoney } from './ui/Hideable'
@@ -26,20 +26,7 @@ const NO_TXS: Transaction[] = []
 export function CaptureSync() {
   useEffect(() => {
     if (!isAndroid || !inMainBook) return
-    const run = () => void importNotifs().catch(() => undefined)
-    const onShow = () => document.visibilityState === 'visible' && run()
-    run()
-    document.addEventListener('visibilitychange', onShow)
-    let gone = false
-    let off: (() => void) | undefined
-    void ArusNotifs.addListener('captured', run)
-      .then((h) => (gone ? void h.remove() : (off = () => void h.remove())))
-      .catch(() => undefined)
-    return () => {
-      gone = true
-      off?.()
-      document.removeEventListener('visibilitychange', onShow)
-    }
+    return onNotifsChange(() => void importNotifs().catch(() => undefined))
   }, [])
   return null
 }

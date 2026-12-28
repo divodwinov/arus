@@ -157,7 +157,7 @@ await sleep(1500)
 sh('input keyevent 3'); await sleep(1000); launch(); await sleep(1500)
 const st = await js(`${NOTIFS}.status()`)
 check('the access is seen', st.available && st.allowed && st.on, JSON.stringify(st))
-check('and Settings stops asking', !(await js(`document.body.innerText.includes('Allow notification access')`)))
+check('and Settings stops asking', !!(await until(() => js(`!document.body.innerText.includes('Allow notification access')`), 5000)))
 shot('10-notif-on')
 // the emulator has no bank apps: let the test post them itself
 await js(`${NOTIFS}.configure({ on: true, packages: ['com.android.shell'] })`)

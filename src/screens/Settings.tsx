@@ -23,7 +23,7 @@ import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backu
 import { pickFile } from '../lib/files'
 import { categoryIcon, Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
-import { ArusNotifs, isAndroid, isNative, type NotifStatus } from '../lib/native'
+import { ArusNotifs, isAndroid, isNative, onNotifsChange, type NotifStatus } from '../lib/native'
 import { setNotifReading } from '../lib/captureImport'
 import { CaptureConsent } from '../components/Captures'
 import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
@@ -330,10 +330,7 @@ function BankNotifications() {
   const [consent, setConsent] = useState(false)
   useEffect(() => {
     // the access is given on a system screen, so look again when the user comes back
-    const check = () => void ArusNotifs.status().then(setStatus).catch(() => undefined)
-    check()
-    document.addEventListener('visibilitychange', check)
-    return () => document.removeEventListener('visibilitychange', check)
+    return onNotifsChange(() => void ArusNotifs.status().then(setStatus).catch(() => undefined))
   }, [])
   if (!status?.available) return null
 

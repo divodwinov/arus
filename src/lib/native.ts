@@ -33,9 +33,23 @@ interface ArusNotifsPlugin {
   openAppInfo(): Promise<void>
   read(): Promise<{ list: { key: string; pkg: string; title: string; text: string; at: number }[] }>
   remove(o: { keys: string[] }): Promise<void>
-  addListener(event: 'captured', fn: () => void): Promise<{ remove: () => Promise<void> }>
+  addListener(event: 'changed', fn: () => void): Promise<{ remove: () => Promise<void> }>
 }
 export const ArusNotifs = registerPlugin<ArusNotifsPlugin>('ArusNotifs')
+
+/** Runs now, and again on a new notification, when the access is given, and whenever Arus comes back to the front. */
+export function onNotifsChange(run: () => void): () => void {
+  let gone = false
+  let off: (() => void) | undefined
+  run()
+  void ArusNotifs.addListener('changed', run)
+    .then((h) => (gone ? void h.remove() : (off = () => void h.remove())))
+    .catch(() => undefined)
+  return () => {
+    gone = true
+    off?.()
+  }
+}
 
 /** A light "success" tap after saving, like native apps do. No-op on the web. */
 export function hapticSuccess() {

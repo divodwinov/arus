@@ -28,12 +28,22 @@ public class ArusNotifsPlugin extends Plugin {
 
     @Override
     public void load() {
-        NotifService.onNew = () -> notifyListeners("captured", new JSObject());
+        NotifService.onChange = this::changed;
+    }
+
+    /** Back in front, maybe from the access screen. The web view's own signal for this doesn't always arrive. */
+    @Override
+    protected void handleOnResume() {
+        changed();
+    }
+
+    private void changed() {
+        notifyListeners("changed", new JSObject());
     }
 
     @Override
     protected void handleOnDestroy() {
-        NotifService.onNew = null;
+        NotifService.onChange = null;
     }
 
     @PluginMethod

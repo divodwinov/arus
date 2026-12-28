@@ -17,11 +17,17 @@ public class NotifService extends NotificationListenerService {
     private static final Pattern AMOUNT = Pattern.compile("\\b(rp|idr)\\.?\\s*\\d", Pattern.CASE_INSENSITIVE);
     private static final Pattern CODE = Pattern.compile("\\b(otp|kode (verifikasi|rahasia|akses|otorisasi)|verification code)\\b", Pattern.CASE_INSENSITIVE);
 
-    /** set while Arus is open, so a new one shows up right away */
-    static volatile Runnable onNew;
+    /** set while Arus is open, so a new one, or the access itself, shows up right away */
+    static volatile Runnable onChange;
+
+    private static void changed() {
+        Runnable r = onChange;
+        if (r != null) r.run();
+    }
 
     @Override
     public void onListenerConnected() {
+        changed();
         // the phone restarted or the access was just given: read what is still on screen
         if (!NotifStore.isOn(this)) return;
         try {
@@ -47,10 +53,7 @@ public class NotifService extends NotificationListenerService {
         String body = big.isEmpty() ? text(x, Notification.EXTRA_TEXT) : big;
         String all = title + " " + body;
         if (!AMOUNT.matcher(all).find() || CODE.matcher(all).find()) return;
-        if (NotifStore.add(this, sbn.getPackageName(), title, body.length() > 600 ? body.substring(0, 600) : body, sbn.getPostTime())) {
-            Runnable r = onNew;
-            if (r != null) r.run();
-        }
+        if (NotifStore.add(this, sbn.getPackageName(), title, body.length() > 600 ? body.substring(0, 600) : body, sbn.getPostTime())) changed();
     }
 
     private static String text(Bundle x, String key) {
