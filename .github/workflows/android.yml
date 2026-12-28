@@ -111,7 +111,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36, 37]
+        # 37.0 has a web view that draws under the system bars, like phones that are up to date
+        api: ['34', '36', '37.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

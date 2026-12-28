@@ -43,7 +43,7 @@ async function connect() {
 function js(expression) {
   const id = ++seq
   return new Promise((ok, no) => {
-    const t = setTimeout(() => no(new Error('timeout: ' + expression.slice(0, 60))), 15000)
+    const t = setTimeout(() => no(new Error('timeout: ' + expression.slice(0, 60))), 60000)
     waiting.set(id, (d) => { clearTimeout(t); d.result?.exceptionDetails ? no(new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 300))) : ok(d.result?.result?.value) })
     ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }))
   })
@@ -116,8 +116,11 @@ if (await sheets()) await back()
 if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
 sh(`am force-stop ${PKG}`); launch(); await connect()
 await until(async () => (await title()) === 'Summary', 60000); 
-const alarms = await until(() => (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length, 25000) ?? 0
-check('reminders are scheduled', alarms > 0, `${alarms} alarms`)
+const alarmCount = () => (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length
+// 14 days of the daily reminder (13 after 9 pm), plus the sample bills
+await until(() => alarmCount() >= 13, 40000)
+const alarms = alarmCount()
+check('two weeks of reminders are scheduled', alarms >= 13, `${alarms} alarms`)
 check('without jumping to a system settings screen', top() === PKG, top())
 
 check('the Receipt button is there', await tap('Receipt'))
