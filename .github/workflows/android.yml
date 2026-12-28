@@ -11,7 +11,7 @@ name: Android
 
 on:
   push:
-    branches: [main, android]
+    branches: [main]
     tags: ['v*']
     paths-ignore: ['**.md', 'docs/**', 'ios/**']
   workflow_dispatch:
