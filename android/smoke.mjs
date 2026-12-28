@@ -1,0 +1,131 @@
+// Installs the test APK on a running emulator (or a phone with USB debugging) and uses it like a person:
+// tabs, sheets, the back button, reminders, "Save as" and the camera. CI runs this on every push.
+//   node android/smoke.mjs <apk> <folder for screenshots>
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+
+const [apk, out] = process.argv.slice(2)
+const PKG = 'com.divodwinov.arus.test'
+mkdirSync(out, { recursive: true })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6, timeout: 120e3 })
+const sh = (c) => adb('shell', c)
+const shot = (name) => writeFileSync(`${out}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }))
+const top = () => sh('dumpsys activity activities').match(/(?:topResumedActivity|ResumedActivity)[=:].*? ([\w.]+)\//)?.[1] ?? ''
+const launch = () => sh(`am start -W -n ${PKG}/com.divodwinov.arus.MainActivity`)
+const back = async () => { sh('input keyevent 4'); await sleep(1200) }
+
+let failed = 0
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${detail}`); if (!ok) failed++ }
+async function until(fn, ms = 30000) {
+  const end = Date.now() + ms
+  for (;;) {
+    try { const v = await fn(); if (v) return v } catch { /* not ready yet */ }
+    if (Date.now() > end) return null
+    await sleep(700)
+  }
+}
+
+let ws, seq = 0
+const waiting = new Map()
+async function connect() {
+  ws?.close()
+  const target = await until(async () => {
+    const pid = sh(`pidof ${PKG}`).trim()
+    adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`)
+    return (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.type === 'page')
+  }, 90000)
+  if (!target) throw new Error('No web view found')
+  ws = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d); waiting.delete(d.id) }
+}
+function js(expression) {
+  const id = ++seq
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error('timeout: ' + expression.slice(0, 60))), 15000)
+    waiting.set(id, (d) => { clearTimeout(t); d.result?.exceptionDetails ? no(new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 300))) : ok(d.result?.result?.value) })
+    ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }))
+  })
+}
+const tap = (text) => js(`(() => { const b = [...document.querySelectorAll('button')].filter((x) => x.offsetParent !== null || x.getClientRects().length).find((x) => (x.innerText + ' ' + (x.ariaLabel ?? '')).includes(${JSON.stringify(text)})); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
+const title = () => js(`document.querySelector('main h1')?.textContent`)
+const sheets = () => js(`document.querySelectorAll('[role=dialog]').length`)
+/** Tap something in another app (the system file picker) by its label. */
+async function tapNative(re) {
+  const xml = await until(() => { sh('uiautomator dump /sdcard/ui.xml'); const x = sh('cat /sdcard/ui.xml'); return re.test(x) && x }, 25000)
+  const node = xml?.match(/<node [^>]*>/g)?.find((n) => re.test(n))
+  const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)?.slice(1).map(Number)
+  if (!b) return false
+  sh(`input tap ${(b[0] + b[2]) >> 1} ${(b[1] + b[3]) >> 1}`)
+  return true
+}
+
+adb('install', '-r', apk)
+sh('logcat -c')
+launch()
+await connect()
+check('opens on Summary', (await until(async () => (await title()) === 'Summary', 60000)) === true)
+await sleep(2500)
+console.log('     web view', await js('navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]'), '· android', sh('getprop ro.build.version.release').trim())
+const box = await js(`(() => { const s = getComputedStyle(document.documentElement); const n = document.querySelector('nav')?.getBoundingClientRect(); const h = document.querySelector('header').getBoundingClientRect(); return { top: s.getPropertyValue('--safe-area-inset-top'), bottom: s.getPropertyValue('--safe-area-inset-bottom'), w: innerWidth, h: innerHeight, screenH: screen.height, headerTop: h.top, navBottom: n?.bottom, overflow: document.documentElement.scrollWidth > innerWidth } })()`)
+console.log('     layout', JSON.stringify(box))
+check('nothing is wider than the screen', !box.overflow)
+shot('1-summary')
+
+await tap('Notifications') || (await js(`document.querySelectorAll('header button')[1].click()`))
+await sleep(1200)
+check('a sheet opens', (await sheets()) === 1)
+shot('2-sheet')
+await back()
+check('back closes the sheet', (await sheets()) === 0 && (await title()) === 'Summary')
+
+await tap('Settings'); await sleep(900)
+check('Settings opens', (await title()) === 'Settings')
+await tap('Payday'); await sleep(900)
+const open = await sheets()
+await back()
+check('back closes a sheet in Settings and stays there', open >= 1 && (await sheets()) === 0 && (await title()) === 'Settings')
+await back()
+check('back returns to Summary', (await title()) === 'Summary')
+await back(); await sleep(800)
+check('back on Summary leaves the app', top() !== PKG, top())
+launch(); await sleep(1500)
+check('and it is still running', (await title()) === 'Summary')
+
+await tap('Settings'); await sleep(700)
+await tap('Dark'); await sleep(900); shot('3-dark')
+await tap('Light'); await sleep(500)
+
+await tap('Back up (JSON'); await sleep(2500)
+check('backup opens the system Save as screen', /documentsui/.test(top()), top())
+shot('4-save-as')
+check('Save is tapped', await tapNative(/(text|content-desc)="(save|SAVE|Save)"/))
+const saved = await until(() => sh('ls -l /sdcard/Download /sdcard/Documents 2>/dev/null; true').match(/(\d+) \S+ \S+ arus-backup[^\n]*json/), 15000)
+check('the backup file is on the phone', Number(saved?.[1]) > 1000, saved?.[0] ?? '')
+check('Arus says so', !!(await until(() => js(`document.body.innerText.includes('Backup saved')`), 6000)))
+await sleep(600)
+await tap('Export CSV'); await sleep(2500); await back(); if (top() !== PKG) await back()
+await sleep(800)
+check('backing out of Save as is not reported as saved', !(await js(`document.body.innerText.includes('CSV exported')`)))
+if (await sheets()) await back()
+
+if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
+sh(`am force-stop ${PKG}`); launch(); await connect()
+await until(async () => (await title()) === 'Summary', 60000); await sleep(5000)
+const alarms = (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length
+check('reminders are scheduled', alarms > 0, `${alarms} alarms`)
+check('without jumping to a system settings screen', top() === PKG, top())
+
+await tap('Scan'); await sleep(3500)
+check('scanning opens the camera', /camera/i.test(top()), top()); shot('5-camera')
+sh('input keyevent 3'); await sleep(1500); launch(); await sleep(1500)
+sh('input keyevent 3'); await sleep(800); sh('input swipe 500 1700 500 500 200'); await sleep(2000); shot('6-app-drawer')
+
+const crash = sh('logcat -b crash -d').split('\n').filter((l) => l.includes(PKG))
+check('no crash', crash.length === 0, crash.slice(0, 3).join(' | '))
+const errors = sh('logcat -d -s Capacitor:E Capacitor/Console:E Capacitor/Plugin:E').split('\n').filter((l) => / E /.test(l))
+console.log(errors.length ? `     errors in the log:\n${errors.slice(0, 12).join('\n').slice(0, 2500)}` : '     no errors in the log')
+ws.close()
+console.log(failed ? `\n${failed} failed` : '\nall passed')
+process.exit(failed ? 1 : 0)

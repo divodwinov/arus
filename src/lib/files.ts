@@ -1,4 +1,4 @@
-import { isNative, shareFileNative } from './native'
+import { isAndroid, isNative, saveFileAndroid, shareFileNative } from './native'
 
 /** Downscale an image to max `maxSide` px and re-encode as JPEG. */
 export async function compressImage(file: Blob, maxSide = 1400, quality = 0.82): Promise<Blob> {
@@ -45,8 +45,16 @@ export async function dataUrlToBlob(url: string): Promise<Blob> {
   return (await fetch(url)).blob()
 }
 
-/** Save a file: share sheet on phones (iOS saves to Files from there), download link elsewhere. */
+/**
+ * Save a file: share sheet on phones (iOS saves to Files from there), download link elsewhere.
+ * The Android app opens the system "Save as" screen; throws when nothing was saved.
+ */
 export async function saveFile(blob: Blob, filename: string) {
+  if (isAndroid) {
+    const data = (await blobToDataUrl(blob)).split(',')[1]
+    if (!(await saveFileAndroid(filename, data, blob.type.split(';')[0] || 'application/octet-stream'))) throw new Error('Not saved')
+    return
+  }
   if (isNative) {
     await shareFileNative(filename, (await blobToDataUrl(blob)).split(',')[1])
     return
@@ -69,6 +77,11 @@ export async function saveFile(blob: Blob, filename: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Android app only: send a file to another app (WhatsApp, email…). */
+export async function shareFile(blob: Blob, filename: string) {
+  await shareFileNative(filename, (await blobToDataUrl(blob)).split(',')[1])
 }
 
 export function pickFile(accept: string, capture?: 'environment'): Promise<File | null> {

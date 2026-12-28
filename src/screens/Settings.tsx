@@ -23,7 +23,7 @@ import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backu
 import { pickFile } from '../lib/files'
 import { categoryIcon, Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
-import { isNative } from '../lib/native'
+import { isAndroid, isNative } from '../lib/native'
 import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
 
 import { useThemePref, type ThemePref } from '../lib/theme'
@@ -33,6 +33,9 @@ const DAY = 86_400_000
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const notificationsOff = /Android/.test(navigator.userAgent)
+  ? 'Notifications are off for Arus. Turn them on in Settings → Apps → Arus → Notifications.'
+  : 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
 type Confirm = null | 'samples' | 'deleteAll' | { restore: Awaited<ReturnType<typeof readBackup>> }
 type PinFlow = null | 'set' | 'change' | 'disable'
 
@@ -76,7 +79,7 @@ export function Settings() {
       setPushBusy(false)
     }
   }
-  // in the iPhone app, turning a reminder on asks for notification permission the first time
+  // in the iPhone and Android apps, turning a reminder on asks for notification permission the first time
   const setReminder = async (key: 'dailyReminder' | 'billReminders', on: boolean) => {
     await setSetting(key, on)
     if (on && permission === 'prompt') {
@@ -118,7 +121,8 @@ export function Settings() {
   const backup = () => run(exportBackup, (n) => `Backup saved · ${n} transactions`)
   const csv = () => run(exportCsv, (n) => `CSV exported · ${n} transactions`)
   const pickRestore = async () => {
-    const f = await pickFile('application/json,.json')
+    // Android greys out a .json that arrived through a chat app, so allow any file; readBackup checks it
+    const f = await pickFile(isAndroid ? '' : 'application/json,.json')
     if (!f) return
     try {
       setConfirm({ restore: await readBackup(f) })
@@ -183,14 +187,14 @@ export function Settings() {
             ? 'Reminders and notifications come from your main book. Bills in this book still show in the bell on Summary.'
             : isNative
               ? permission === 'denied'
-              ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
+              ? notificationsOff
               : 'Reminders arrive as notifications, even when Arus is closed.'
             : push === 'on'
               ? 'Reminders arrive as notifications, even when Arus is closed. Only the times and a bill’s number go to the Arus server; names and amounts stay on your phone.'
               : push === 'needs-install'
                 ? 'To get notifications on iPhone, add Arus to your Home Screen (Share → Add to Home Screen) and open it from there.'
                 : push === 'denied'
-                  ? 'Notifications are off for Arus. Turn them on in iPhone Settings → Notifications → Arus.'
+                  ? notificationsOff
                   : 'Turn on push notifications to get these reminders even when Arus is closed.'
         }
       >
@@ -274,7 +278,7 @@ export function Settings() {
 
       <Group title="About" footer="Everything stays on this device. There is no account and no server.">
         <Row icon={InfoCircle} label="App version" value={__APP_VERSION__} />
-        <Row icon={Mobile} label="Installed" value={isStandalone() ? 'Yes' : 'No'} />
+        <Row icon={Mobile} label="Installed" value={isNative || isStandalone() ? 'Yes' : 'No'} />
         <Row icon={ShieldTick} label="Storage" value={isNative || persisted ? 'Persistent' : persisted === false ? 'Not guaranteed' : '—'} />
       </Group>
 

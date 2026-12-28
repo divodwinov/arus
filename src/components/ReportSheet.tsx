@@ -1,7 +1,8 @@
 import { DocumentDownload, DocumentText, Refresh, TickCircle } from 'iconsax-react'
 import { useState } from 'react'
-import { saveFile } from '../lib/files'
+import { saveFile, shareFile } from '../lib/files'
 import { Ico } from '../lib/icons'
+import { isAndroid } from '../lib/native'
 import type { Period } from '../lib/period'
 import { buildReport, makeReportPdf, reportFileName } from '../lib/report'
 import { PillButton } from './ui/Form'
@@ -66,10 +67,20 @@ export function ReportSheet({ open, period, onClose }: { open: boolean; period: 
 
         {state.kind === 'ready' ? (
           <div className="space-y-2.5">
-            <PillButton onClick={() => void saveFile(state.blob, state.name)}>
+            <PillButton onClick={() => void (isAndroid ? shareFile : saveFile)(state.blob, state.name)}>
               <Ico icon={DocumentDownload} size={20} />
-              Share / save PDF
+              {isAndroid ? 'Share PDF' : 'Share / save PDF'}
             </PillButton>
+            {isAndroid && (
+              // Android's share sheet can't save to the phone itself; backing out is fine
+              <button
+                type="button"
+                onClick={() => void saveFile(state.blob, state.name).catch(() => undefined)}
+                className="mx-auto flex min-h-11 items-center px-3 text-[15px] font-semibold text-accent-ink"
+              >
+                Save to phone
+              </button>
+            )}
             <p className="text-center text-[12px] text-ink-3">
               {state.name} · {state.pages} page{state.pages === 1 ? '' : 's'} · {Math.max(1, Math.round(state.blob.size / 1024))} KB
             </p>

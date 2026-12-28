@@ -25,7 +25,7 @@ export function applyTheme() {
   const t = resolvedTheme()
   document.documentElement.classList.toggle('dark', t === 'dark')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BG[t])
-  syncStatusBar(t)
+  syncStatusBar(t, BG[t])
   window.dispatchEvent(new Event('arus-theme'))
 }
 

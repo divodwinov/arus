@@ -48,11 +48,11 @@
   --scrim: rgba(6, 22, 28, 0.36);
   --frame-desk: #e3eaec;
 
-  /* safe area — overridden inside the desktop phone frame */
-  --sat: env(safe-area-inset-top);
-  --sab: env(safe-area-inset-bottom);
-  --sal: env(safe-area-inset-left);
-  --sar: env(safe-area-inset-right);
+  /* safe area — overridden inside the desktop phone frame; Capacitor sets --safe-area-inset-* on Android */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right));
 
   color-scheme: light;
 }

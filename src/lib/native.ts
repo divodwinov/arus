@@ -1,10 +1,21 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
 
 /**
- * True inside the App Store build (Capacitor's iOS shell), false in the browser / Home Screen PWA.
+ * True inside the App Store / Play Store build (Capacitor's shell), false in the browser / Home Screen PWA.
  * The native plugins are imported lazily so the PWA never downloads them.
  */
 export const isNative = Capacitor.isNativePlatform()
+/** The Play Store build. */
+export const isAndroid = Capacitor.getPlatform() === 'android'
+
+/** Small Android-only plugin in android/app (ArusNativePlugin.java). */
+interface ArusNativePlugin {
+  /** The system "Save as" screen; copies the file at `uri` to where the user picks. */
+  saveFile(o: { uri: string; name: string; mime: string }): Promise<{ saved: boolean }>
+  /** The color behind the system bars, for older WebViews that don't draw under them. */
+  setBackground(o: { color: string }): Promise<void>
+}
+const ArusNative = registerPlugin<ArusNativePlugin>('ArusNative')
 
 /** A light "success" tap after saving, like native apps do. No-op on the web. */
 export function hapticSuccess() {
@@ -15,16 +26,23 @@ export function hapticSuccess() {
 }
 
 /** Light text on dark backgrounds and the other way round. */
-export function syncStatusBar(theme: 'light' | 'dark') {
+export function syncStatusBar(theme: 'light' | 'dark', background: string) {
   if (!isNative) return
+  if (isAndroid) {
+    // both the status bar and the navigation bar
+    void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+      .then(() => ArusNative.setBackground({ color: background }))
+      .catch(() => undefined)
+    return
+  }
   void import('@capacitor/status-bar')
     .then(({ StatusBar, Style }) => StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }))
     .catch(() => undefined)
 }
 
 /**
- * Opens the iOS share sheet for a file (Save to Files, AirDrop, WhatsApp…).
- * WKWebView has no download links, so the file is written to the app's cache first.
+ * Opens the share sheet for a file (WhatsApp, AirDrop, Drive, and on iOS Save to Files).
+ * The app's web view has no download links, so the file is written to the app's cache first.
  */
 export async function shareFileNative(filename: string, dataBase64: string) {
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
@@ -35,4 +53,35 @@ export async function shareFileNative(filename: string, dataBase64: string) {
     // closing the sheet without picking anything is not an error
     if (!/cancel/i.test(String((e as Error)?.message ?? e))) throw e
   }
+}
+
+/**
+ * Android's share sheet has no "save to this phone", so files are saved with the system "Save as"
+ * screen (Downloads, Drive…). False when the user backs out.
+ */
+export async function saveFileAndroid(filename: string, dataBase64: string, mime: string): Promise<boolean> {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  const { uri } = await Filesystem.writeFile({ path: filename, data: dataBase64, directory: Directory.Cache })
+  return (await ArusNative.saveFile({ uri, name: filename, mime })).saved
+}
+
+/** Android's back button or gesture. Returns a cleanup function. */
+export function onAndroidBack(handler: () => void): () => void {
+  if (!isAndroid) return () => {}
+  let gone = false
+  let remove: (() => void) | undefined
+  void import('@capacitor/app').then(async ({ App }) => {
+    const h = await App.addListener('backButton', handler)
+    if (gone) void h.remove()
+    else remove = () => void h.remove()
+  })
+  return () => {
+    gone = true
+    remove?.()
+  }
+}
+
+/** Leave the app but keep it running, like the Home button. */
+export function minimizeApp() {
+  if (isAndroid) void import('@capacitor/app').then(({ App }) => App.minimizeApp())
 }

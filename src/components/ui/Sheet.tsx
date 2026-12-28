@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { pushBack } from '../../lib/back'
 import { springSheet } from '../../lib/motion'
 import { lockScroll } from '../../lib/scrollLock'
 
@@ -32,6 +33,14 @@ export function Sheet({ open, onClose, header, children, label }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  // Android's back button closes the top sheet; the ref keeps its place when onClose changes
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    if (!open) return
+    return pushBack(() => close.current())
+  }, [open])
+
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (info.offset.y > CLOSE_OFFSET || info.velocity.y > CLOSE_VELOCITY) onClose()
   }
@@ -52,8 +61,8 @@ export function Sheet({ open, onClose, header, children, label }: Props) {
           <motion.div
             className="glass-strong absolute inset-x-0 bottom-0 mx-auto flex max-w-[560px] flex-col rounded-t-[30px] border-b-0"
             style={{
-              maxHeight: 'calc(100dvh - env(safe-area-inset-top) - 10px)',
-              paddingBottom: 'env(safe-area-inset-bottom)',
+              maxHeight: 'calc(100dvh - var(--safe-area-inset-top, env(safe-area-inset-top)) - 10px)',
+              paddingBottom: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom))',
             }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}

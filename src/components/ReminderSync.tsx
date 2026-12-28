@@ -8,7 +8,7 @@ import { onWebPushTap, syncWebPush } from '../lib/webpush'
 
 /**
  * Keeps reminder notifications in step with the data, and opens the right screen on a tap.
- * iOS app: scheduled on the phone. Home Screen web app: sent by the push server, if turned on.
+ * iOS and Android apps: scheduled on the phone. Home Screen web app: sent by the push server, if turned on.
  */
 export function ReminderSync() {
   const { openChat, openBills } = useEditors()

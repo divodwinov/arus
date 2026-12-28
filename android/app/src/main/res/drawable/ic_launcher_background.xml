@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gradient of public/logo.svg; its 512 units map to the 72 visible dp -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <path android:pathData="M0,0h768v768h-768z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="128" android:startY="128" android:endX="640" android:endY="640">
+                <item android:offset="0" android:color="#FF14424F" />
+                <item android:offset="0.5" android:color="#FF0B2731" />
+                <item android:offset="1" android:color="#FF16505F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h768v768h-768z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="189" android:centerY="128" android:gradientRadius="435">
+                <item android:offset="0" android:color="#737FD8E6" />
+                <item android:offset="0.65" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h768v768h-768z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="640" android:centerY="640" android:gradientRadius="307">
+                <item android:offset="0" android:color="#6622B5C9" />
+                <item android:offset="1" android:color="#0022B5C9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

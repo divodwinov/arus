@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { LockScreen } from './components/LockScreen'
 import { ReminderSync } from './components/ReminderSync'
 import { UpdatePrompt } from './components/UpdatePrompt'
-import { isNative } from './lib/native'
+import { goBack } from './lib/back'
+import { isNative, minimizeApp, onAndroidBack } from './lib/native'
 import { inMainBook } from './db/db'
 import { TabBar, type TabKey } from './components/ui/TabBar'
 import { ToastProvider } from './components/ui/Toast'
@@ -20,6 +21,9 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [tab])
+
+  // Android back: close the top sheet, then return to Summary, then leave the app
+  useEffect(() => onAndroidBack(() => goBack(() => (tab === 'summary' ? minimizeApp() : setTab('summary')))), [tab])
 
   return (
     <ToastProvider>
@@ -47,7 +51,7 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
         <TabBar value={tab} onChange={setTab} />
       </EditorProvider>
       <LockScreen initiallyLocked={initiallyLocked} />
-      {/* the App Store build updates through the App Store, not the service worker */}
+      {/* the store builds update through the App Store / Play Store, not the service worker */}
       {!import.meta.env.DEV && !isNative && <UpdatePrompt />}
     </ToastProvider>
   )

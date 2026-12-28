@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Lock1 } from 'iconsax-react'
 import { useEffect, useRef, useState } from 'react'
 import { getMainSetting } from '../db/db'
+import { pushBack } from '../lib/back'
 import { Ico } from '../lib/icons'
+import { minimizeApp } from '../lib/native'
 import { hashPin } from '../lib/pin'
 import { PinPad } from './PinPad'
 import { lockScroll } from '../lib/scrollLock'
@@ -29,7 +31,14 @@ export function LockScreen({ initiallyLocked }: { initiallyLocked: boolean }) {
   }, [])
 
   useEffect(() => {
-    if (locked) return lockScroll()
+    if (!locked) return
+    const unlockScroll = lockScroll()
+    // back must not reach what's behind the lock
+    const offBack = pushBack(minimizeApp)
+    return () => {
+      unlockScroll()
+      offBack()
+    }
   }, [locked])
 
   return (

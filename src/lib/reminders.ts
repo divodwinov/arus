@@ -1,5 +1,5 @@
 /**
- * Reminder notifications. In the iOS app they're scheduled on the phone (no server); the Home
+ * Reminder notifications. In the iOS and Android apps they're scheduled on the phone (no server); the Home
  * Screen web app gets the same plan as Web Push from a small server (see lib/webpush.ts).
  *   - daily: "Anything to log today?" at the chosen time, for the next 14 days,
  *     (worded "Anything else…" once something has been logged that day)
@@ -9,7 +9,7 @@
 import type { Bill } from '../db/db'
 import { billStatus, nextDue } from './bills'
 import { formatRp } from './format'
-import { isNative } from './native'
+import { isAndroid, isNative } from './native'
 
 export interface ReminderPlan {
   daily: boolean
@@ -85,8 +85,18 @@ export async function syncReminders(p: ReminderPlan) {
   if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) })
   const plan = planReminders(p)
   if (!plan.length) return
+  // Android files notifications under a named channel, which the user can mute on its own
+  if (isAndroid) await LN.createChannel({ id: 'reminders', name: 'Reminders', description: 'Daily reminder and bills', importance: 4, visibility: 0 })
   await LN.schedule({
-    notifications: plan.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { open: n.open } })),
+    notifications: plan.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      schedule: { at: n.at, allowWhileIdle: true },
+      extra: { open: n.open },
+      // a reminder may be a few minutes late; an exact alarm would send people to a system settings screen first
+      ...(isAndroid && { channelId: 'reminders', isExactNotification: false }),
+    })),
   })
 }
 
