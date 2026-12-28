@@ -61,25 +61,29 @@ export function planReminders(p: ReminderPlan, now = new Date()): PlannedNotific
   return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 60)
 }
 
-async function plugin() {
-  return (await import('@capacitor/local-notifications')).LocalNotifications
-}
+/**
+ * The module, not the plugin itself: a Capacitor plugin is a proxy that answers to every name, so
+ * returning it from a promise makes `await` call its non-existent `then()`, which throws.
+ */
+const plugin = () => import('@capacitor/local-notifications')
 
 export async function notificationPermission(): Promise<'granted' | 'denied' | 'prompt' | 'unavailable'> {
   if (!isNative) return 'unavailable'
-  const { display } = await (await plugin()).checkPermissions()
+  const { LocalNotifications } = await plugin()
+  const { display } = await LocalNotifications.checkPermissions()
   return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt'
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!isNative) return false
-  return (await (await plugin()).requestPermissions()).display === 'granted'
+  const { LocalNotifications } = await plugin()
+  return (await LocalNotifications.requestPermissions()).display === 'granted'
 }
 
 /** Replace every scheduled reminder with the current plan. */
 export async function syncReminders(p: ReminderPlan) {
   if (!isNative) return
-  const LN = await plugin()
+  const { LocalNotifications: LN } = await plugin()
   if ((await LN.checkPermissions()).display !== 'granted') return
   const pending = await LN.getPending()
   if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) })
@@ -104,7 +108,7 @@ export async function syncReminders(p: ReminderPlan) {
 export function onReminderTap(handler: (open: 'chat' | 'bills') => void): () => void {
   if (!isNative) return () => {}
   let remove: (() => void) | undefined
-  void plugin().then((LN) =>
+  void plugin().then(({ LocalNotifications: LN }) =>
     LN.addListener('localNotificationActionPerformed', (e) => handler(e.notification.extra?.open === 'bills' ? 'bills' : 'chat')).then((h) => {
       remove = () => void h.remove()
     }),

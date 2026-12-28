@@ -61,6 +61,8 @@ async function tapNative(re) {
   return true
 }
 
+// a slow emulator's own "Pixel Launcher isn't responding" would cover the app
+sh('settings put global hide_error_dialogs 1')
 adb('install', '-r', apk)
 sh('logcat -c')
 launch()
@@ -94,31 +96,32 @@ launch(); await sleep(1500)
 check('and it is still running', (await title()) === 'Summary')
 
 await tap('Settings'); await sleep(700)
-await tap('Dark'); await sleep(900); shot('3-dark')
-await tap('Light'); await sleep(500)
+await tap('Dark'); await sleep(3000); shot('3-dark')
+await tap('Light'); await sleep(1500)
 
-await tap('Back up (JSON'); await sleep(2500)
-check('backup opens the system Save as screen', /documentsui/.test(top()), top())
+await tap('Back up (JSON')
+check('backup opens the system Save as screen', !!(await until(() => /documentsui/.test(top()), 20000)), top())
+await sleep(1500)
 shot('4-save-as')
 check('Save is tapped', await tapNative(/(text|content-desc)="(save|SAVE|Save)"/))
-const saved = await until(() => sh('ls -l /sdcard/Download /sdcard/Documents 2>/dev/null; true').match(/(\d+) \S+ \S+ arus-backup[^\n]*json/), 15000)
+const saved = await until(() => { const m = sh('ls -l /sdcard/Download /sdcard/Documents 2>/dev/null; true').match(/(\d+) \S+ \S+ arus-backup[^\n]*json/); return Number(m?.[1]) > 0 && m }, 20000)
 check('the backup file is on the phone', Number(saved?.[1]) > 1000, saved?.[0] ?? '')
 check('Arus says so', !!(await until(() => js(`document.body.innerText.includes('Backup saved')`), 6000)))
 await sleep(600)
-await tap('Export CSV'); await sleep(2500); await back(); if (top() !== PKG) await back()
+await tap('Export CSV'); await until(() => /documentsui/.test(top()), 20000); await sleep(1000); await back(); if (top() !== PKG) await back()
 await sleep(800)
 check('backing out of Save as is not reported as saved', !(await js(`document.body.innerText.includes('CSV exported')`)))
 if (await sheets()) await back()
 
 if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
 sh(`am force-stop ${PKG}`); launch(); await connect()
-await until(async () => (await title()) === 'Summary', 60000); await sleep(5000)
-const alarms = (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length
+await until(async () => (await title()) === 'Summary', 60000); 
+const alarms = await until(() => (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length, 25000) ?? 0
 check('reminders are scheduled', alarms > 0, `${alarms} alarms`)
 check('without jumping to a system settings screen', top() === PKG, top())
 
-await tap('Scan'); await sleep(3500)
-check('scanning opens the camera', /camera/i.test(top()), top()); shot('5-camera')
+check('the Receipt button is there', await tap('Receipt'))
+check('scanning opens the camera', !!(await until(() => /camera/i.test(top()), 20000)), top()); await sleep(2500); shot('5-camera')
 sh('input keyevent 3'); await sleep(1500); launch(); await sleep(1500)
 sh('input keyevent 3'); await sleep(800); sh('input swipe 500 1700 500 500 200'); await sleep(2000); shot('6-app-drawer')
 
