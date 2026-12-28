@@ -144,7 +144,7 @@ No account, no ads, your records stay on your device, works offline, an eye butt
 
 - **Icon** 512 × 512: `public/pwa-512x512.png`
 - **Feature graphic** 1024 × 500: `docs/play/feature-graphic.png`
-- **Phone screenshots:** 2 to 8, 9:16. Keep real bank logos out of the main shots.
+- **Phone screenshots:** eight, 1080 × 1920, in `marketing/play-store/` (not in git). Made from real screens with neutral sample names by `marketing/store/`: `capture.cjs`, then `build.cjs android`.
 
 ## Upload key
 

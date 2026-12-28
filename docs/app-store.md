@@ -146,6 +146,6 @@ The same answer is in the app's privacy manifest, `ios/App/App/PrivacyInfo.xcpri
 ## Before submitting
 
 - The app's own screens are in English; the listing above is in Indonesian first. That's allowed, but users will see English inside the app.
-- Screenshots: 6.9" iPhone (1320 × 2868 or 1290 × 2796), up to 10. The posters from 20 Dec predate the eye button and the new Assets card, so make new ones. Keep real bank logos out of the main shots.
+- Screenshots: eight for the 6.9" iPhone, 1320 × 2868, in `marketing/app-store/` (not in git). Made from real screens with neutral sample names by `marketing/store/`: `capture.cjs`, then `build.cjs ios`. App Store Connect scales them for smaller iPhones.
 - App Preview video: 15–30 s. The 73 s film is for social media; it needs a 30 s cut.
 - Export compliance: answered in Info.plist (`ITSAppUsesNonExemptEncryption` = NO).
