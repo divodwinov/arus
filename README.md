@@ -338,6 +338,19 @@ npx wrangler@4 pages deploy dist --project-name arus-keuangan --branch main
 4. Settings → **Remove sample data**, lalu tab **Assets → Bank & e-wallet → Add** untuk menambah rekening & saldo awalnya,
    dan mulai catat data sendiri.
 
+### Aplikasi Android (Play Store)
+
+Build web yang sama, dibungkus Capacitor (folder `android/`). Build-nya juga di **GitHub Actions**: [`.github/workflows/android.yml`](.github/workflows/android.yml).
+
+- **Setiap push ke `main`:** tes, buat APK uji (`arus-test-apk` di Artifacts), compile versi rilis, lalu APK-nya dipakai di emulator Android 14 dan 16 oleh [`android/smoke.mjs`](android/smoke.mjs).
+- **Tag versi** atau **Run workflow → Signed bundle:** buat `.aab` bertanda tangan untuk Play Console. Butuh 3 *repository secret*; caranya di [`docs/play-store.md`](docs/play-store.md).
+
+Yang khusus Android:
+- **Tombol kembali** menutup sheet teratas, lalu kembali ke Summary, lalu keluar.
+- **Simpan berkas** (cadangan, CSV, PDF) lewat layar *Save as* sistem; PDF juga bisa dibagikan.
+- **Pengingat** memakai alarm tidak presisi (bisa telat beberapa menit), jadi tidak perlu izin alarm.
+- **Cadangan cloud Google** dimatikan, supaya datanya tetap di HP.
+
 ### Aplikasi iOS (App Store)
 
 Versi App Store memakai build web yang sama, dibungkus [Capacitor](https://capacitorjs.com) (folder `ios/`).
@@ -362,7 +375,7 @@ Perbedaan versi native dengan PWA:
 
 Data PWA **tidak** pindah otomatis ke aplikasi App Store. Pindahkan lewat Settings → **Back up** di PWA, lalu **Restore** di aplikasi.
 
-Setelah mengubah kode web, jalankan `npm run build && npx cap sync ios`.
+Setelah mengubah kode web, jalankan `npm run build && npx cap sync`.
 
 ---
 

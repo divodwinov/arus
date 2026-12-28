@@ -15,7 +15,10 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#F4F7F8',
+    // the styles need Chrome 111+; an older web view gets public/update-webview.html instead of a broken page
+    minWebViewVersion: 111,
   },
+  server: { errorPath: 'update-webview.html' },
   plugins: {
     StatusBar: { overlaysWebView: true },
     // index.html has viewport-fit=cover: draw under the bars from the first frame
