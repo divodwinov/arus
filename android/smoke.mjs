@@ -74,9 +74,22 @@ async function tapNative(re) {
 sh('settings put global hide_error_dialogs 1')
 adb('install', '-r', apk)
 sh('logcat -c')
-launch()
-await connect()
-check('opens on Summary', (await until(async () => (await title()) === 'Summary', 60000)) === true)
+/** On a fresh emulator Google Play Services can crash or hang, and the web view waits for it. Not ours to pass or fail. */
+const playServicesCrashed = () => /Scheduling restart of crashed service com\.google\.android\.gms|Timeout waiting for provider com\.google\.android\.gms/.test(sh('logcat -d -s ActivityManager'))
+let started = false
+for (let i = 1; !started && i <= 3; i++) {
+  launch()
+  await connect()
+  // a web view that hangs never answers, so each question gets its own short limit
+  started = !!(await until(async () => (await Promise.race([title(), sleep(5000)])) === 'Summary', 60000))
+  if (started || !playServicesCrashed()) break
+  console.log('     Google Play Services crashed on this emulator, starting again')
+  sh(`am force-stop ${PKG}`)
+  await sleep(20000)
+  sh('logcat -c')
+}
+check('opens on Summary', started)
+if (!started) { shot('failed'); why(); process.exit(1) }
 await sleep(2500)
 console.log('     web view', await js('navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]'), '· android', sh('getprop ro.build.version.release').trim())
 const box = await js(`(() => { const s = getComputedStyle(document.documentElement); const n = document.querySelector('nav')?.getBoundingClientRect(); const h = document.querySelector('header').getBoundingClientRect(); return { top: s.getPropertyValue('--safe-area-inset-top'), bottom: s.getPropertyValue('--safe-area-inset-bottom'), w: innerWidth, h: innerHeight, screenH: screen.height, headerTop: h.top, navBottom: n?.bottom, overflow: document.documentElement.scrollWidth > innerWidth } })()`)
