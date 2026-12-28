@@ -124,7 +124,9 @@ if (await sheets()) await back()
 
 if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
 // closed and opened again, several times: it has to come back to the front every time
-let opened = 0
+let opened = 0, updates = 0
+/** Google Play Services updating itself on a fresh emulator closes every app that is using it; that is not ours to pass or fail. */
+const closedByPlayServices = () => (sh('logcat -b events -d').match(new RegExp(`am_kill[^\\n]*${PKG}[^\\n]*com\\.google\\.android\\.gms[^\\n]*dying proc`, 'g')) ?? []).length > updates
 for (let i = 1; i <= 5; i++) {
   sh(`am force-stop ${PKG}`)
   const said = launch().trim().replace(/\s+/g, ' ')
@@ -132,6 +134,7 @@ for (let i = 1; i <= 5; i++) {
   const ready = await until(async () => (await title()) === 'Summary', 30000)
   await sleep(1500)
   if (ready && top() === PKG) opened++
+  else if (updates < 2 && closedByPlayServices()) { updates++; i--; console.log('     closed by a Play Services update, starting again') }
   else { console.log(`     start ${i}: ready ${ready}, in front ${top()} · ${said}`); shot(`failed-start-${i}`); why(); break }
 }
 check('opens again after being closed, 5 times', opened === 5, `${opened} of 5`)

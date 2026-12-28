@@ -37,6 +37,18 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Android's text library borrows an emoji font from Google Play Services at start-up, and Android then closes
+             the app whenever Play Services updates itself. Everything here is drawn by the web view, so skip it. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
     </application>
 
     <!-- The web view's own local server (https://localhost) needs this; Arus sends nothing out. -->
