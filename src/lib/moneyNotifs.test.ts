@@ -25,6 +25,10 @@ describe('money going out', () => {
     ['id.bmri.livin', 'Transfer berhasil', 'Transfer Rp 500.000 ke BUDI SANTOSO telah berhasil', 500000, 'Budi Santoso'],
     ['id.co.bri.brimo', 'BRImo', 'Pembelian token PLN Rp102.500 berhasil. Biaya admin Rp2.500', 102500, ''],
     ['com.jago.digitalBanking', 'Jago', 'You paid Rp35.000 to Bakso Pak Kumis', 35000, 'Bakso Pak Kumis'],
+    [BCA, 'BCA mobile', 'm-Transfer BERHASIL 28/12 10:15 Ke 1234567890 BUDI SANTOSO Rp 250.000,00', 250000, 'Budi Santoso'],
+    [BCA, 'Catatan Finansial', 'Pengeluaran sebesar IDR 75,000.00 di Kategori Makan & Minum', 75000, 'Makan & Minum'],
+    ['com.jago.digitalBanking', 'Uang keluar', 'Rp45.000 dari Kantong Utama untuk Tokopedia', 45000, ''],
+    [GOPAY, 'GoPay', 'Kamu berhasil kirim Rp50.000 ke Raka', 50000, 'Raka'],
     ['ovo.id', 'OVO', 'Saldo Rp200.000. Pembayaran Rp12.000 ke Parkir Mall berhasil', 12000, 'Parkir Mall'],
   ])('%s %s: %s', (pkg, title, text, amount, name) => expect(read(pkg, title, text)).toEqual(['out', amount, name]))
 })
@@ -34,6 +38,10 @@ describe('money coming in', () => {
     [BCA, 'Dana Masuk', 'Transfer masuk Rp 8.000.000,00 dari PT NUSANTARA DIGITAL ke rekening xxx1234', 8000000, 'Pt Nusantara Digital'],
     [GOPAY, 'Uang masuk', 'Kamu menerima Rp50.000 dari Raka Pratama', 50000, 'Raka Pratama'],
     ['id.dana', 'DANA', 'Siti Aminah mengirim Rp75.000 ke kamu', 75000, 'Siti Aminah'],
+    [BCA, 'Catatan Finansial', 'Pemasukan sebesar IDR 750,000.00 dari Transfer', 750000, ''],
+    ['id.co.bri.brimo', 'BRImo', 'Transaksi masuk Rp 5.000.000 ke rekening 0123xxxx tgl 28/12/2026', 5000000, ''],
+    ['id.bni.wondr', 'wondr', 'Yay! Uang Rp100.000 dari ANDI udah masuk ke rekeningmu', 100000, 'ANDI'],
+    ['com.bcadigital.blu', 'blu', 'Kamu terima transferan Rp500.000 dari RINA', 500000, 'RINA'],
     ['com.shopee.id', 'Refund', 'Pengembalian dana Rp120.000 telah masuk ke ShopeePay', 120000, ''],
     ['id.co.bankbkemobile.digitalbank', 'SeaBank', 'You received Rp1.000.000 from ANDI', 1000000, 'ANDI'],
   ])('%s %s: %s', (pkg, title, text, amount, name) => expect(read(pkg, title, text)).toEqual(['in', amount, name]))
@@ -49,6 +57,8 @@ describe('left alone', () => {
     ['Tagihan', 'Tagihan listrik Rp350.000 jatuh tempo besok'],
     ['Permintaan', 'Budi meminta Rp50.000 dari kamu'],
     ['Pinjaman', 'Ajukan pinjaman sampai Rp10.000.000, cair hari ini'],
+    ['Pesanan dikirim', 'Paketmu Rp89.000 sudah dikirim ke alamat'],
+    ['GoFood', 'Pesananmu dari Geprek Bensu sudah diantar. Total Rp34.500'],
     ['Info', 'Saldo kamu Rp1.250.000'],
     ['Halo', 'Pembayaran berhasil'],
   ])('%s: %s', (title, text) => expect(readNotif({ pkg: GOPAY, title, text })).toBeNull())
@@ -81,6 +91,10 @@ describe('review list', () => {
   it('a top up seen by one app is still a transfer', () => {
     expect(readCaptures([n(1, BCA, 'BCA mobile', 'Top up GoPay Rp100.000 berhasil')], ctx).items[0]).toMatchObject({ type: 'transfer', accountId: 1, toAccountId: 2 })
     expect(readCaptures([n(2, GOPAY, 'Top up berhasil', 'Top up Rp100.000 dari BCA berhasil')], ctx).items[0]).toMatchObject({ type: 'transfer', accountId: 1, toAccountId: 2 })
+  })
+
+  it("someone else's account at a bank I also use is not my own", () => {
+    expect(readCaptures([n(1, GOPAY, 'GoPay', 'Kamu berhasil kirim Rp50.000 ke RINA (BCA)')], ctx).items[0]).toMatchObject({ type: 'expense', accountId: 2, toAccountId: null })
   })
 
   it('Gojek and GoPay reporting one payment is one entry, two coffees are two', () => {

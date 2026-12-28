@@ -61,19 +61,19 @@ const squash = (s: string) => s.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u206
 
 /** Never money that moved: codes, failed or waiting payments, requests, bills to pay. */
 const NOT_DONE =
-  /\b(otp|kode (verifikasi|rahasia|akses|otorisasi)|verification code|jangan (berikan|bagikan)|gagal|failed|declined|ditolak|dibatalkan|batal|cancell?ed|menunggu|belum (di)?bayar|pending|kedaluwarsa|kadaluarsa|expired|jatuh tempo|segera bayar|harus dibayar|meminta|minta (uang|pembayaran|transfer)|permintaan|request(ed|s)?|akan (di)?(debit|tarik|bayar|kirim|transfer|proses)\w*|terjadwal|scheduled|login|masuk ke akun)\b/
+  /\b(otp|kode (verifikasi|rahasia|akses|otorisasi)|verification code|jangan (berikan|bagikan)|gagal|failed|declined|ditolak|dibatalkan|batal|cancell?ed|menunggu|belum (di)?bayar|pending|kedaluwarsa|kadaluarsa|expired|jatuh tempo|segera bayar|harus dibayar|meminta|minta (uang|pembayaran|transfer)|permintaan|request(ed|s)?|akan (di)?(debit|tarik|bayar|kirim|transfer|proses)\w*|terjadwal|scheduled|login|masuk ke akun|(paket|pesanan)\w*( [^.]{0,40})? (dikirim|diantar|tiba|sampai|diproses|dikemas))\b/
 /** Advertising. */
 const PROMO =
   /\b(promo|diskon|discount|voucher|kupon|gratis|free|hadiah|menang(kan)?|undian|klaim|claim|dapatkan|dapetin|buruan|yuk|ayo|hingga|s\/d|up to|mulai dari|cuma|hanya|spesial|flash sale|ajukan|pinjaman|limit|bunga|raih|nikmati|ajak|referral)\b/
 /** Proof that it happened, for texts that also sound like advertising. */
-const DONE = /\b(berhasil|sukses|success\w*|telah|sudah|menerima|diterima|terkirim|received|sent|paid)\b/
+const DONE = /\b(berhasil|sukses|success\w*|telah|sudah|udah|menerima|diterima|terkirim|received|sent|paid)\b/
 
 const REFUND = /\b(refund\w*|pengembalian|dikembalikan)\b/
 const STRONG_IN =
-  /\b(menerima|terima (uang|dana|transfer|saldo)|transfer (masuk|diterima)|(dana|uang|saldo|gaji|kredit) masuk|masuk ke (rekening|saldo|jago|kantong|tabungan|akun)|transfer (sebesar |senilai )?(rp|idr)?[ .\d,]*dari|(mentransfer|mengirim|kirim|transfer)\w* .{0,40}(ke(pada)? (kamu|anda|rekening (kamu|anda|mu)|kamu)|untukmu)|dikreditkan|transaksi kredit|received|incoming)\b/
+  /\b(menerima|terima (uang|dana|transfer(an)?|saldo)|transfer (masuk|diterima)|pemasukan|transaksi masuk|(dana|uang|saldo|gaji|kredit) masuk|masuk ke (rekening|saldo|jago|kantong|tabungan|akun)|transfer (sebesar |senilai )?(rp|idr)?[ .\d,]*dari|(mentransfer|mengirim|kirim|transfer)\w* .{0,40}(ke(pada)? (kamu|anda|rekening (kamu|anda|mu)|kamu)|untukmu)|dikreditkan|transaksi kredit|received|incoming)\b/
 const TOPUP = /\b(top[ -]?up|isi (ulang )?saldo)\b/
 const OUT =
-  /\b(pembayaran|bayar|dibayar(kan)?|membayar|pembelian|membeli|belanja|debit|didebit|didebet|terdebit|pengeluaran|tarik tunai|penarikan|transfer (ke|kepada|keluar)|kirim (uang )?ke|dikirim ke|mengirim|terkirim|transaksi|qris|payment|paid|spent|sent|purchase|withdraw\w*|transfer\w*)\b/
+  /\b(pembayaran|bayar|dibayar(kan)?|membayar|pembelian|membeli|belanja|debit|didebit|didebet|terdebit|pengeluaran|(uang|dana|saldo|transaksi) keluar|tarik tunai|penarikan|transfer (ke|kepada|keluar)|kirim (uang )?((rp|idr)[ .\d,]*)?ke|dikirim ke|mengirim|terkirim|transaksi|qris|payment|paid|spent|sent|purchase|withdraw\w*|transfer\w*)\b/
 const WEAK_IN = /\b(diterima|masuk|cashback|bunga dibayarkan)\b/
 
 /** "Rp 22.000", "IDR 150,000.00", "Rp22.000,00" */
@@ -94,15 +94,15 @@ function findAmount(text: string): number | null {
 }
 
 const STOP =
-  /\s+(sebesar|senilai|sejumlah|rp|idr|pada|tanggal|tgl|jam|pukul|berhasil|telah|sudah|via|dengan|menggunakan|pakai|pake|melalui|lewat|dari|ke|kepada|untuk|dan|saldo|ref|no|nomor|id|di|on|at|using|with|from|to|for|was|has|is|sukses|diterima|masuk|terkirim|semua|cek|lihat|tap|klik)\b.*$/i
-const SMALL = /^(rekening|rek|akun|merchant|toko|kamu|anda|saldo|dompet|bank|kantong|mu|nomor|no|sdr|sdri|bpk|ibu|bapak|you|your|account)\b\.?\s*/i
+  /\s+(sebesar|senilai|sejumlah|rp|idr|pada|tanggal|tgl|jam|pukul|berhasil|telah|sudah|udah|via|dengan|menggunakan|pakai|pake|melalui|lewat|dari|ke|kepada|untuk|dan|saldo|ref|no|nomor|id|di|on|at|using|with|from|to|for|was|has|is|sukses|diterima|masuk|terkirim|semua|cek|lihat|tap|klik)\b.*$/i
+const SMALL = /^(kategori|rekening|rek|akun|merchant|toko|kamu|anda|saldo|dompet|bank|kantong|mu|nomor|no|sdr|sdri|bpk|ibu|bapak|you|your|account)\b\.?\s*/i
 
 function tidyName(raw: string): string {
   let s = raw.replace(/\s*[;!|\n].*$/, '').replace(/[.,](\s.*)?$/, '').replace(STOP, '')
   for (let i = 0; i < 3; i++) s = s.replace(SMALL, '')
   // masked account numbers and long references
   s = s.replace(/\b[\dx*•-]*[x*•]{2,}[\dx*•-]*\b|[*•]+\d*|\b\d{5,}\b|\(\s*\)/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:,.()]+|[\s\-–:,(]+$/g, '')
-  if (!/\p{L}{2}/u.test(s)) return ''
+  if (!/\p{L}{2}/u.test(s) || /^transfer$/i.test(s)) return ''
   if (s === s.toUpperCase() && s.length > 4) s = s.toLowerCase().replace(/(^|[\s.\-&/(])\p{L}/gu, (c) => c.toUpperCase())
   return s.slice(0, 40).trim()
 }
@@ -157,9 +157,10 @@ export function readNotif(n: Pick<MoneyNotif, 'pkg' | 'title' | 'text'>): Readin
 
   const name = findName(body, dir) || findName(title, dir)
   if (!other && name) {
-    const b = matchBrand(name)?.id ?? null
-    // "GOPAY 0812…" is a wallet, "BCA Finance" is a company: only when little else is in the name
-    if (b && b !== own && name.split(' ').length <= 2) other = b
+    const b = matchBrand(name)
+    // "GOPAY 0812…" is a wallet; "RINA (BCA)" is someone else and "BCA Finance" a company
+    const plain = name.toLowerCase().replace(/^bank /, '')
+    if (b && b.id !== own && (plain === b.name.toLowerCase() || b.aliases?.includes(plain))) other = b.id
   }
   return { dir, amount, title: topup && !name ? 'Top up' : name, brandId: own, otherBrandId: other }
 }
