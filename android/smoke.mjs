@@ -17,6 +17,15 @@ const back = async () => { sh('input keyevent 4'); await sleep(1200) }
 
 let failed = 0
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${detail}`); if (!ok) failed++ }
+/** Why the app isn't there: crashes, and what Android did with its process and screens. */
+function why() {
+  const crash = sh('logcat -b crash -d -t 60').trim()
+  const events = sh('logcat -b events -d').split('\n').filter((l) => /am_(crash|anr|kill|proc_start|proc_died)|wm_(create|resume|pause|stop|finish|destroy|set_resumed|on_)/.test(l) && /arus|launcher/i.test(l))
+  const main = sh('logcat -d').split('\n').filter((l) => /ActivityTaskManager|ActivityManager|AndroidRuntime|chromium|Capacitor/.test(l) && /arus|FATAL|crash/i.test(l))
+  console.log(`--- crash log\n${crash}\n--- events\n${events.slice(-40).join('\n')}\n--- main log\n${main.slice(-40).join('\n').slice(0, 9000)}\n---`)
+}
+process.on('unhandledRejection', (e) => { console.log('FAIL', e.message); try { shot('failed'); why() } finally { process.exit(1) } })
+process.on('uncaughtException', (e) => { console.log('FAIL', e.message); try { shot('failed'); why() } finally { process.exit(1) } })
 async function until(fn, ms = 30000) {
   const end = Date.now() + ms
   for (;;) {
@@ -114,8 +123,18 @@ check('backing out of Save as is not reported as saved', !(await js(`document.bo
 if (await sheets()) await back()
 
 if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
-sh(`am force-stop ${PKG}`); launch(); await connect()
-await until(async () => (await title()) === 'Summary', 60000); 
+// closed and opened again, several times: it has to come back to the front every time
+let opened = 0
+for (let i = 1; i <= 5; i++) {
+  sh(`am force-stop ${PKG}`)
+  const said = launch().trim().replace(/\s+/g, ' ')
+  await connect()
+  const ready = await until(async () => (await title()) === 'Summary', 30000)
+  await sleep(1500)
+  if (ready && top() === PKG) opened++
+  else { console.log(`     start ${i}: ready ${ready}, in front ${top()} · ${said}`); shot(`failed-start-${i}`); why(); break }
+}
+check('opens again after being closed, 5 times', opened === 5, `${opened} of 5`)
 const alarmCount = () => (sh('dumpsys alarm').match(new RegExp(`RTC_WAKEUP[^\\n]*${PKG}`, 'g')) ?? []).length
 // 14 days of the daily reminder (13 after 9 pm), plus the sample bills
 await until(() => alarmCount() >= 13, 40000)
