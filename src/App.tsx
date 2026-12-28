@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { LockScreen } from './components/LockScreen'
+import { CaptureSync } from './components/Captures'
 import { ReminderSync } from './components/ReminderSync'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { goBack } from './lib/back'
@@ -30,6 +31,7 @@ export default function App({ initiallyLocked }: { initiallyLocked: boolean }) {
       <EditorProvider>
         {/* reminders come from the main book only */}
         {inMainBook && <ReminderSync />}
+        <CaptureSync />
         <div className="wash" aria-hidden />
         <main className="pt-safe px-safe pb-tabbar mx-auto max-w-[560px]">
           <AnimatePresence mode="wait" initial={false}>

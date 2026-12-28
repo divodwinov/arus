@@ -17,6 +17,26 @@ interface ArusNativePlugin {
 }
 const ArusNative = registerPlugin<ArusNativePlugin>('ArusNative')
 
+export interface NotifStatus {
+  /** this build can read notifications at all */
+  available: boolean
+  /** the user gave Android's "notification access" */
+  allowed: boolean
+  /** turned on in Arus */
+  on: boolean
+}
+/** Reads bank and e-wallet notifications (ArusNotifsPlugin.java). Android only. */
+interface ArusNotifsPlugin {
+  status(): Promise<NotifStatus>
+  configure(o: { on: boolean; packages: string[] }): Promise<void>
+  openAccess(): Promise<void>
+  openAppInfo(): Promise<void>
+  read(): Promise<{ list: { key: string; pkg: string; title: string; text: string; at: number }[] }>
+  remove(o: { keys: string[] }): Promise<void>
+  addListener(event: 'captured', fn: () => void): Promise<{ remove: () => Promise<void> }>
+}
+export const ArusNotifs = registerPlugin<ArusNotifsPlugin>('ArusNotifs')
+
 /** A light "success" tap after saving, like native apps do. No-op on the web. */
 export function hapticSuccess() {
   if (!isNative) return

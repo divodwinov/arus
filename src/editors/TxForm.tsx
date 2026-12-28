@@ -26,6 +26,8 @@ export interface TxOpenOpts {
   missing?: string[]
   /** the amount was a guess (no "total" line found) */
   lowConfidence?: boolean
+  /** after a new transaction is saved */
+  onSaved?: () => void
 }
 
 type Mode = 'expense' | 'income' | 'invest' | 'transfer'
@@ -123,6 +125,7 @@ export function TxForm({ open, opts, onClose, onNewCategory, onNewAsset, onNewAc
       sample: editing?.sample,
     })
     if (fromAcc && mode !== 'transfer') void setSetting('lastAccountId', fromAcc.id)
+    opts.onSaved?.()
     onClose()
     toast({ message: `${editing ? 'Updated' : 'Saved'}${name ? ` · ${name}` : ''} · ${formatRp(amount)}` })
     hapticSuccess()

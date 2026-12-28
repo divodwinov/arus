@@ -9,6 +9,7 @@ import { PeriodButton, PeriodPicker } from '../components/summary/PeriodPicker'
 import { QuickActions, type QuickAction } from '../components/summary/QuickActions'
 import { StatGrid } from '../components/summary/StatGrid'
 import { TrendChart } from '../components/summary/TrendChart'
+import { CapturesCard } from '../components/Captures'
 import { ChatBar } from '../components/ChatBar'
 import { CashFlowCard } from '../components/summary/CashFlowCard'
 import { ReportSheet } from '../components/ReportSheet'
@@ -112,6 +113,10 @@ export function Summary({ onSeeAll, onOpenAssets, onOpenCategories }: { onSeeAll
       </header>
 
       <PeriodButton period={period} onOpen={() => setPicker(true)} onReset={() => setSpec(null)} />
+
+      <Hideable id="recent">
+        <CapturesCard />
+      </Hideable>
 
       <motion.div key={period.label} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-4">
         <Hideable id="accounts">

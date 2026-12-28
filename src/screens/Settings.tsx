@@ -23,7 +23,9 @@ import { exportBackup, exportCsv, readBackup, restoreBackup } from '../lib/backu
 import { pickFile } from '../lib/files'
 import { categoryIcon, Ico, type Icon } from '../lib/icons'
 import { hashPin } from '../lib/pin'
-import { isAndroid, isNative } from '../lib/native'
+import { ArusNotifs, isAndroid, isNative, type NotifStatus } from '../lib/native'
+import { setNotifReading } from '../lib/captureImport'
+import { CaptureConsent } from '../components/Captures'
 import { disableWebPush, enableWebPush, webPushState, type WebPushState } from '../lib/webpush'
 
 import { useThemePref, type ThemePref } from '../lib/theme'
@@ -231,6 +233,8 @@ export function Settings() {
         )}
       </Group>
 
+      {inMainBook && isAndroid && <BankNotifications />}
+
       <Group title="Scanning" footer="When on, a scanned receipt with a readable total is saved straight away. You can still tap Edit on the confirmation.">
         <ToggleRow icon={ScanBarcode} label="Auto-save after scan" checked={autoSave} onChange={(v) => setSetting('autoSaveScan', v)} />
       </Group>
@@ -317,6 +321,52 @@ export function Settings() {
       <BookForm open={bookForm != null} book={bookForm?.book} onClose={() => setBookForm(null)} />
       <PinSheet flow={pinFlow} current={pinHash} onClose={() => setPinFlow(null)} onDone={(msg) => toast({ message: msg })} />
     </div>
+  )
+}
+
+/** Android: payments read from bank and e-wallet notifications. Hidden in builds without the service. */
+function BankNotifications() {
+  const [status, setStatus] = useState<NotifStatus | null>(null)
+  const [consent, setConsent] = useState(false)
+  useEffect(() => {
+    // the access is given on a system screen, so look again when the user comes back
+    const check = () => void ArusNotifs.status().then(setStatus).catch(() => undefined)
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [])
+  if (!status?.available) return null
+
+  const set = async (on: boolean) => {
+    await setNotifReading(on)
+    setStatus({ ...status, on })
+  }
+  return (
+    <>
+      <Group
+        title="Bank notifications"
+        footer={
+          !status.on
+            ? 'Finds payments in your bank and e-wallet notifications and lists them on Summary for you to save. Read on this phone only.'
+            : status.allowed
+              ? 'New payments wait on Summary until you save them. Nothing leaves this phone.'
+              : 'Arus still needs notification access. If Android says the setting is restricted, open App info, tap ⋮ at the top, choose “Allow restricted settings”, then try again.'
+        }
+      >
+        <ToggleRow icon={Notification} label="Read bank notifications" checked={status.on} onChange={(v) => (v ? setConsent(true) : void set(false))} />
+        {status.on && !status.allowed && <RowButton icon={ShieldTick} label="Allow notification access" onClick={() => void ArusNotifs.openAccess()} />}
+        {status.on && !status.allowed && <RowButton icon={Mobile} label="Open App info" onClick={() => void ArusNotifs.openAppInfo()} />}
+      </Group>
+      <CaptureConsent
+        open={consent}
+        onClose={() => setConsent(false)}
+        onAgree={async () => {
+          setConsent(false)
+          await set(true)
+          if (!status.allowed) void ArusNotifs.openAccess()
+        }}
+      />
+    </>
   )
 }
 

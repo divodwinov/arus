@@ -74,6 +74,13 @@ jobs:
           "$AAPT" dump badging "$RUNNER_TEMP/arus-test.apk" | grep -E "^package|sdkVersion|targetSdk|uses-permission|application-label:"
           ls -la "$RUNNER_TEMP/arus-test.apk"
 
+      # it needs a look at Google's rules first; see android/app/src/debug/AndroidManifest.xml
+      - name: The Play Store version cannot read notifications
+        run: |
+          unzip -p android/app/build/outputs/bundle/release/app-release.aab base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/release-manifest"
+          grep -aq "MainActivity" "$RUNNER_TEMP/release-manifest"
+          ! grep -aq "NOTIFICATION_LISTENER" "$RUNNER_TEMP/release-manifest"
+
       - uses: actions/upload-artifact@v4
         with:
           name: arus-test-apk

@@ -122,6 +122,56 @@ await sleep(800)
 check('backing out of Save as is not reported as saved', !(await js(`document.body.innerText.includes('CSV exported')`)))
 if (await sheets()) await back()
 
+// bank notifications: the switch, Android's own permission screen, and what reaches the review list
+const NOTIFS = 'Capacitor.Plugins.ArusNotifs'
+const LISTENER = `${PKG}/com.divodwinov.arus.NotifService`
+const post = async (tag, title, text) => { sh(`cmd notification post -S bigtext -t '${title}' ${tag} '${text}'`); await sleep(1500) }
+/** the notifications Arus has, read from its database */
+const captures = () => js(`new Promise((ok, no) => { const r = indexedDB.open('arus'); r.onerror = no; r.onsuccess = () => { const q = r.result.transaction('captures').objectStore('captures').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.map((c) => c.text)) } } })`)
+const txCount = () => js(`new Promise((ok, no) => { const r = indexedDB.open('arus'); r.onerror = no; r.onsuccess = () => { const q = r.result.transaction('transactions').objectStore('transactions').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.filter((t) => t.source === 'notification').map((t) => t.type + ' ' + t.amount + ' ' + t.merchant)) } } })`)
+if ((await title()) !== 'Settings') { await tap('Settings'); await sleep(900) }
+check('Settings offers to read bank notifications', await tap('Read bank notifications'))
+await sleep(1200); shot('7-notif-consent')
+await tap('Agree and continue')
+check('it opens the notification access screen', !!(await until(() => /settings/.test(top()), 15000)), top())
+await sleep(2000); shot('8-notif-access')
+await back(); if (top() !== PKG) launch()
+await sleep(1200)
+check('Arus says the access is still missing', await js(`document.body.innerText.includes('Allow notification access')`))
+shot('9-notif-missing')
+sh(`cmd notification allow_listener ${LISTENER}`)
+await sleep(1500)
+sh('input keyevent 3'); await sleep(1000); launch(); await sleep(1500)
+const st = await js(`${NOTIFS}.status()`)
+check('the access is seen', st.available && st.allowed && st.on, JSON.stringify(st))
+check('and Settings stops asking', !(await js(`document.body.innerText.includes('Allow notification access')`)))
+shot('10-notif-on')
+// the emulator has no bank apps: let the test post them itself
+await js(`${NOTIFS}.configure({ on: true, packages: ['com.android.shell'] })`)
+await back(); await sleep(500)
+sh('input keyevent 3'); await sleep(1000)
+await post('a', 'GoPay', 'Pembayaran Rp22.000 ke Kopi Kenangan berhasil')
+await post('b', 'GoPay', 'Kode OTP 482913 untuk transaksi Rp99.000')
+await post('c', 'GoPay', 'Diskon hingga Rp50.000 buat kamu')
+await post('d', 'Info', 'Rapat jam 10')
+launch()
+check('payments are waiting on Summary', !!(await until(() => js(`/1 payment to review/.test(document.body.innerText)`), 20000)))
+const kept = await captures()
+check('one-time codes and other notifications are not kept', kept.length === 2 && !kept.some((t) => /OTP|Rapat/.test(t)), JSON.stringify(kept))
+await post('e', 'BCA mobile', 'Transfer masuk Rp1.500.000 dari RAKA PRATAMA')
+check('a new one shows up while Arus is open', !!(await until(() => js(`/2 payments to review/.test(document.body.innerText)`), 15000)))
+shot('11-notif-card')
+await tap('to review'); await sleep(1300); shot('12-notif-review')
+await tap('Save all 2'); await sleep(1500)
+const logged = await txCount()
+check('Save all logs them', logged.length === 2 && logged.includes('expense 22000 Kopi Kenangan') && logged.includes('income 1500000 Raka Pratama'), JSON.stringify(logged))
+while (await sheets()) await back()
+sh('input keyevent 3'); await sleep(800); launch(); await sleep(2500)
+check('they are not collected again', !(await js(`/payments? to review/.test(document.body.innerText)`)))
+await js(`${NOTIFS}.configure({ on: false, packages: [] })`)
+await post('f', 'GoPay', 'Pembayaran Rp31.000 ke Bakso berhasil')
+check('nothing is read once it is off', (await captures()).length === 1 && (await js(`${NOTIFS}.read().then((r) => r.list.length)`)) === 0)
+
 if (Number(sh('getprop ro.build.version.sdk')) >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
 // closed and opened again, several times: it has to come back to the front every time
 let opened = 0, updates = 0

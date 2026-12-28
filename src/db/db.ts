@@ -11,7 +11,7 @@ import { LEGACY_NAME_MAP } from './defaults'
 export type TxType = 'expense' | 'income' | 'invest' | 'withdraw' | 'transfer'
 export type AccountKind = 'bank' | 'ewallet' | 'cash'
 export type CategoryKind = 'expense' | 'income' | 'asset'
-export type TxSource = 'manual' | 'camera' | 'photo' | 'chat'
+export type TxSource = 'manual' | 'camera' | 'photo' | 'chat' | 'notification'
 
 export interface Category {
   id: number
@@ -157,6 +157,17 @@ export interface Debt {
   sample?: 0 | 1
 }
 
+/** A bank or e-wallet notification waiting to be reviewed (Android). Deleted once it's handled. */
+export interface Capture {
+  id: number
+  /** the phone's own key, so none is added twice */
+  key: string
+  pkg: string
+  title: string
+  text: string
+  at: number
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -171,6 +182,7 @@ export class ArusDB extends Dexie {
   goals!: EntityTable<Goal, 'id'>
   bills!: EntityTable<Bill, 'id'>
   debts!: EntityTable<Debt, 'id'>
+  captures!: EntityTable<Capture, 'id'>
 
   constructor(name = 'arus') {
     super(name)
@@ -255,6 +267,8 @@ export class ArusDB extends Dexie {
       })
     // v8: debts and instalments
     this.version(8).stores({ debts: '++id, sample' })
+    // v9: notifications to review
+    this.version(9).stores({ captures: '++id, &key' })
   }
 }
 
